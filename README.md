@@ -20,7 +20,7 @@ After committing the files, reboot the Streamlit app and refresh your browser. T
 | --- | --- |
 | Program dashboard | Review the resident roster, evidence counts and latest evaluation updates. |
 | Upload files | Add whichever Medicine, Pediatrics or administrative reports are available, then process and save the matched entries. |
-| Yearly progress | Enter midyear and end-of-year review notes, exam results, clinic patient totals and observed encounters for PGY1 through PGY4. |
+| Yearly progress | Copy evaluation comments for AI analysis and enter midyear and end-of-year review notes, exam results, clinic patient totals and observed encounters for PGY1 through PGY4. |
 | Resident review | Review evidence and milestone history, then document a dated CCC checkpoint. |
 | Evaluation flagger | Review low ratings and choose written comments for the CCC summary. |
 | Word reports | Prepare a CCC summary, progress report or CCC letter for one resident or a group. |
@@ -47,6 +47,20 @@ Read INPUT_FORMATS.md for supported inputs and date handling.
 ## Yearly progress and CCC reviews
 
 Choose the resident and residency year, then choose Midyear or End of year. Enter Overall impression, Areas for growth, Patterns over time and Med-Peds CCC review. Select Save review notes to keep the changes. Each resident, residency year, academic year and checkpoint has its own notes.
+
+### Copy comments for AI analysis
+
+Select Prepare comments for AI in Yearly progress. The app pulls the selected resident's written evaluation comments directly from the selected checkpoint's evidence period. Medicine and Pediatrics remain separate, with dates and rotation labels. Questions, rating prompts, evaluator headers and source filenames are omitted. No Word or PDF preparation is needed.
+
+Review the editable comments, then select Copy for ChatGPT. The copy includes analysis instructions for Overall impression, Areas for growth, Patterns over time and Med-Peds CCC review. You can edit those instructions or turn off Include analysis instructions to copy only the comments. Download text provides the same content as a text file. Paste into ChatGPT, review the result, then paste the desired text into the four review sections and select Save review notes.
+
+Recognized resident names, saved name variations and evaluator names are removed from the prepared text. Check for remaining identifying details in the comments, especially unknown names and ambiguous short names. Edits in this preview affect the copied or downloaded text only. Preparing comments does not call an AI service or change the original evaluations.
+
+The displayed comment dates come from the saved review or the default dates for a new checkpoint. If you change Review dates, save review notes before preparing comments. Finalized reviews use their preserved evidence. Changing the resident, training year, checkpoint or saved data clears an earlier preview. Empty periods show a message instead of a copy panel.
+
+The prompt asks for a balanced summary, distinguishes recurring themes from isolated observations, and limits claims about progress over time to what the supplied comments support. It does not ask the AI to assign milestone scores or make a promotion decision.
+
+### Save review notes
 
 These four Word sections contain only the corresponding saved text. A section remains blank until text is entered and saved. Clearing a field and saving makes that section blank again. Milestone scores and source details are no longer added automatically to these boxes. Scores and evaluation comments remain in their existing report tables.
 

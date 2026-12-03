@@ -252,6 +252,7 @@ def _clear_removed_resident_state(removed_ids: set[str]) -> None:
         st.session_state["packet_residents"] = [rid for rid in st.session_state["packet_residents"] if rid not in removed_ids]
     st.session_state.pop("packet_open_request", None)
     st.session_state.pop("generated_preview", None)
+    st.session_state.pop("yearly_ai_export", None)
     _clear_packet_results()
 
 
@@ -295,6 +296,7 @@ def _persist(candidate: dict, store: GitHubStore, message: str) -> bool:
     st.session_state["notice"] = message
     st.session_state.pop("generated_export", None)
     st.session_state.pop("generated_preview", None)
+    st.session_state.pop("yearly_ai_export", None)
     _clear_packet_results()
     return True
 
@@ -330,6 +332,7 @@ def _save_problem(store: GitHubStore, keys: list[str]) -> None:
             st.session_state.pop("upload_preview", None)
             st.session_state.pop("generated_export", None)
             st.session_state.pop("generated_preview", None)
+            st.session_state.pop("yearly_ai_export", None)
             _clear_packet_results()
             st.rerun()
     st.divider()
@@ -747,6 +750,58 @@ def _resident_page(state: dict, store: GitHubStore | None) -> None:
         _history(state, resident, store)
 
 
+def _yearly_ai_comments(state: dict, resident: dict, review: dict) -> None:
+    """Prepare the selected checkpoint's comments without generating a report."""
+    selected = copy.deepcopy(review)
+    selected.setdefault("resident_id", resident["id"])
+    context = hashlib.sha256(json.dumps({
+        "revision": state["revision"], "updated_at": state.get("updated_at"),
+        "resident": resident, "review": selected,
+    }, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    prepared = st.session_state.get("yearly_ai_export")
+    if prepared and prepared.get("context") != context:
+        st.session_state.pop("yearly_ai_export", None)
+        prepared = None
+
+    st.caption(f"Comments for this review: {selected['period_start']} to {selected['period_end']}.")
+    if selected.get("status") != "Final":
+        st.caption("If you change Review dates below, save review notes before preparing comments.")
+    if st.button("Prepare comments for AI", key=f"yearly_ai_prepare_{context}"):
+        from ccc.ai_comments import prepare_comments
+
+        st.session_state.pop("yearly_ai_export", None)
+        prepared = None
+        try:
+            packet = prepare_comments(state, resident, selected)
+        except m.ValidationError as exc:
+            st.error(str(exc))
+        else:
+            prepared = {"context": context, "packet": packet}
+            st.session_state["yearly_ai_export"] = prepared
+
+    if not prepared:
+        st.caption("Copy Medicine and Pediatrics comments with a prompt for the four review sections, then paste into ChatGPT.")
+        return
+    packet = prepared["packet"]
+    if not packet["total"]:
+        st.info("No written evaluation comments were found for this resident in the selected review period.")
+        return
+
+    from ccc.ai_comments import DEFAULT_PROMPT
+    from ccc.ai_copy import comments_copy_html
+
+    with st.container(border=True):
+        st.subheader("Comments for AI analysis")
+        counts = " · ".join(f"{specialty}: {count}" for specialty, count in packet["counts"].items())
+        st.caption(f"Evaluations with comments · {counts}")
+        if packet["final"]:
+            st.caption("These are the comments preserved with this finalized review.")
+        st.caption("Recognized resident and evaluator names have been removed. Check the text for any remaining identifying details before copying.")
+        st.iframe(comments_copy_html(packet["text"], DEFAULT_PROMPT), height="content", tab_index=0)
+        if not packet["final"]:
+            st.caption("Paste the analysis into the four review sections below, then select Save review notes.")
+
+
 def _yearly_review_notes(state: dict, resident: dict, progress: dict, store: GitHubStore) -> None:
     from ccc import annual
 
@@ -762,6 +817,7 @@ def _yearly_review_notes(state: dict, resident: dict, progress: dict, store: Git
     defaults = review or annual.default_review(resident, progress, half, _today(state))
     label = f"PGY{pgy} {half} · {academic_year}"
     st.caption(f"{label}. Each checkpoint has its own notes. These four sections stay blank in the Word report until you enter and save text.")
+    _yearly_ai_comments(state, resident, defaults)
     form_key = f"{prefix}_{half}_{defaults.get('id', 'new')}_{state['revision']}"
     fields = defaults.get("fields", {})
     if review and review["status"] == "Final":
@@ -2248,6 +2304,7 @@ def _sidebar(state: dict) -> str:
                 st.session_state.pop("state", None)
                 st.session_state.pop("generated_export", None)
                 st.session_state.pop("generated_preview", None)
+                st.session_state.pop("yearly_ai_export", None)
                 _clear_packet_results()
                 st.rerun()
             if st.button("Sign out", width="stretch"):

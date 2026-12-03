@@ -1,5 +1,5 @@
 MED-PEDS CCC COMPLETE APP
-Version 1.5.0
+Version 1.6.0
 Packaged December 3, 2026
 
 This ZIP contains the complete deployable application and the latest updates.
@@ -26,7 +26,7 @@ UPDATE YOUR EXISTING APP
    may take longer while LibreOffice Writer and the PDF viewer are installed.
 
 5. Sign in with your existing account. Your saved roster should load.
-   Administration shows App version 1.5.0. If the app offers to create an
+   Administration shows App version 1.6.0. If the app offers to create an
    empty dashboard when you expect existing records, check that Secrets still
    point to the existing encrypted file before continuing.
 
@@ -35,6 +35,11 @@ The scripts/generate_secrets.py setup instructions are for a new installation.
 
 LATEST UPDATES INCLUDED
 
+- Prepare comments for AI in Yearly progress. Copy the selected review's
+  Medicine and Pediatrics comments directly, with editable analysis
+  instructions for the four review sections. No PDF preparation is needed.
+- Editable comment preview, recognized-name removal, Copy for ChatGPT,
+  and Download text. Finalized reviews use their preserved comments.
 - Print meeting packet in the sidebar: select residents and create one
   printable PDF grouped by PGY, alphabetically within each group.
 - Current dashboard reports or a selected saved CCC review for each resident.
@@ -64,6 +69,27 @@ LATEST UPDATES INCLUDED
 - Evaluation flagger and selected comments in the CCC Word document.
 - Annual exam scores, clinic tallies, and observed encounters.
 - Existing roster matching, duplicate checks, encrypted storage, and accounts.
+
+COPY COMMENTS FOR AI ANALYSIS
+
+Open Yearly progress. Choose the resident, residency year and review checkpoint.
+Click Prepare comments for AI. Review the comments and remove any remaining
+identifying details. Medicine and Pediatrics are kept separate, with the
+evaluation dates and rotations.
+
+Click Copy for ChatGPT, then paste into ChatGPT. The included prompt asks for
+Overall impression, Areas for growth, Patterns over time and Med-Peds CCC review.
+Edit analysis instructions lets you change the prompt. Turn off Include
+analysis instructions to copy the comments alone. Download text saves the
+same edited content as a text file.
+
+Review the result, paste it into the corresponding review fields and select
+Save review notes. Preparing comments does not save an AI assessment or change
+the original evaluations. Finalized review fields remain read-only.
+
+If you change Review dates, save review notes before preparing comments.
+The comment dates are displayed above the button. Switching residents or
+checkpoints clears the previous preview.
 
 PRINT THE RESIDENTS FOR A CCC MEETING
 

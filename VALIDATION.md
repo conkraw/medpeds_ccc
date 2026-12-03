@@ -2,6 +2,18 @@
 
 ## Current update
 
+Version 1.6.0, packaged December 3, 2026, adds direct comment preparation in Yearly progress. The stored data schema and existing Word/PDF builders are unchanged.
+
+The comment export was checked with fictional records for resident and date selection, excluded sources, inactive records, finalized evidence, specialty grouping, repeated comments in separate evaluations, removal of question and score text, known-name cleanup, empty results and long comments. Source state remains unchanged.
+
+The interface checks use Streamlit 1.66.0 and pandas 2.3.3. They cover preparing comments, keeping finalized fields read-only, clearing previews when the resident, PGY, checkpoint or data revision changes, saving new review dates, preserving review notes, empty periods and the existing viewer permission boundary.
+
+The component's generated JavaScript was exercised with a synthetic DOM for current edited text, clipboard success, legacy copying, manual selection when copying is blocked, prompt exclusion and exact downloaded text. Unicode and script-like input remain text. No network requests are made by the component.
+
+A real browser rendering and clipboard check could not be completed in this environment because no working Chromium binary was available and its download was blocked. The component includes a selected-text keyboard-copy fallback. The update has not been tested in the user's live deployment.
+
+## Previous complete package
+
 Version 1.5.0, packaged December 3, 2026, was checked with Python 3.12 and the pinned application dependencies. The version label identifies this complete bundle and does not change the stored data schema.
 
 ## Meeting packet checks
