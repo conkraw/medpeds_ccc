@@ -246,9 +246,18 @@ def _clear_removed_resident_state(removed_ids: set[str]) -> None:
                 st.session_state.pop(key, None)
         elif key.startswith(("map_", "replace_", "include_")):
             st.session_state.pop(key, None)
-        elif key.startswith(("review_", "confirm_remove_", "annual_", "export_range_", "preview_range_", "evaluation_flagger_", "flag_comment_")) and any(rid in key for rid in removed_ids):
+        elif key.startswith(("review_", "confirm_remove_", "annual_", "export_range_", "preview_range_", "evaluation_flagger_", "flag_comment_", "packet_review_")) and any(rid in key for rid in removed_ids):
             st.session_state.pop(key, None)
+    if "packet_residents" in st.session_state:
+        st.session_state["packet_residents"] = [rid for rid in st.session_state["packet_residents"] if rid not in removed_ids]
+    st.session_state.pop("packet_open_request", None)
     st.session_state.pop("generated_preview", None)
+    _clear_packet_results()
+
+
+def _clear_packet_results() -> None:
+    st.session_state.pop("generated_packet", None)
+    st.session_state.pop("packet_pdf_cache", None)
 
 
 def _load(store: GitHubStore) -> dict | None:
@@ -286,6 +295,7 @@ def _persist(candidate: dict, store: GitHubStore, message: str) -> bool:
     st.session_state["notice"] = message
     st.session_state.pop("generated_export", None)
     st.session_state.pop("generated_preview", None)
+    _clear_packet_results()
     return True
 
 
@@ -320,6 +330,7 @@ def _save_problem(store: GitHubStore, keys: list[str]) -> None:
             st.session_state.pop("upload_preview", None)
             st.session_state.pop("generated_export", None)
             st.session_state.pop("generated_preview", None)
+            _clear_packet_results()
             st.rerun()
     st.divider()
 
@@ -1604,6 +1615,28 @@ def _word_reports(state: dict) -> None:
         open_preview = st.button("Open PDF preview", key="word_open_pdf_preview", width="stretch",
                                  disabled=not selected_residents,
                                  help="Preview this Word report in the app. Group selections open one resident at a time.")
+    if scope == "Several residents" and document_type == "CCC summary":
+        if st.button("Print selected residents together", key="word_open_print_packet", width="stretch",
+                     disabled=not selected_residents,
+                     help="Create one PDF grouped by PGY, with each resident starting on a new page."):
+            packet_reviews = None
+            if bulk_basis == "Latest saved review in this range":
+                packet_reviews = {}
+                for selected_resident in selected_residents:
+                    review_start = selected_resident["start_date"] if own_start_dates else start
+                    matches = sorted([item for item in state["reviews"]
+                                      if item["resident_id"] == selected_resident["id"]
+                                      and review_start <= item["review_date"] <= end
+                                      and item["period_end"] <= end],
+                                     key=lambda item: (item["review_date"], item.get("updated_at", ""), item["id"]))
+                    packet_reviews[selected_resident["id"]] = matches[-1]["id"] if matches else None
+            st.session_state["packet_open_request"] = {
+                "resident_ids": [item["id"] for item in selected_residents], "cutoff": end,
+                "period_start": None if own_start_dates or packet_reviews is not None else start,
+                "review_ids": packet_reviews,
+            }
+            st.session_state["nav_target"] = "Print meeting packet"
+            st.rerun()
     if open_preview:
         preview_resident = selected_residents[0]
         preview_start = preview_resident["start_date"] if own_start_dates else start
@@ -1783,6 +1816,194 @@ def _report_preview(state: dict) -> None:
     else:
         st.download_button("Download Word file", generated["docx"], generated["filename"],
                            word_mime, key="preview_download_word", width="stretch")
+
+
+def _print_meeting_packet(state: dict) -> None:
+    from ccc.meeting_packet import plan_packet, merge_packet
+    from ccc.pdf_preview import PreviewError, docx_to_pdf
+
+    st.header("Print meeting packet")
+    st.write("Choose residents for your CCC meeting. Create one PDF grouped by PGY, with each resident starting on a new page.")
+    if not _permission("export") and not st.session_state.get("demo"):
+        _clear_packet_results()
+        st.info("Your account cannot export reports.")
+        return
+    residents = sorted(state["residents"], key=lambda item: (item["name"].casefold(), item["id"]))
+    if not residents:
+        _clear_packet_results()
+        st.info("Add the resident roster first.")
+        return
+    resident_ids = [item["id"] for item in residents]
+    active_ids = [item["id"] for item in residents if item.get("status", "Active") == "Active"]
+    labels = _resident_labels(residents)
+    request = st.session_state.pop("packet_open_request", None)
+    if request:
+        st.session_state["packet_residents"] = [rid for rid in request["resident_ids"] if rid in resident_ids]
+        st.session_state["packet_cutoff"] = m.parse_date(request["cutoff"])
+        st.session_state["packet_basis"] = ("Saved CCC reviews" if request.get("review_ids") is not None
+                                             else "Current dashboard")
+        st.session_state["packet_common_start"] = bool(request.get("period_start"))
+        if request.get("period_start"):
+            st.session_state["packet_start"] = m.parse_date(request["period_start"])
+        for rid, review_id in (request.get("review_ids") or {}).items():
+            st.session_state[f"packet_review_{rid}"] = review_id or "__missing__"
+    cutoff = st.date_input("Evidence through", value=_today(state), key="packet_cutoff").isoformat()
+    basis = st.radio("Report basis", ["Current dashboard", "Saved CCC reviews"],
+                     horizontal=True, key="packet_basis")
+    if basis == "Current dashboard":
+        st.caption("Uses the same CCC summary as Word reports, including saved notes for the matching checkpoint.")
+    else:
+        st.caption("Choose the midyear or end-of-year review for each resident. Finalized reviews use their preserved data. PGY comes from the selected review.")
+
+    select_all, clear = st.columns(2)
+    if select_all.button("Select all active residents", key="packet_select_all", width="stretch"):
+        st.session_state["packet_residents"] = active_ids
+    if clear.button("Clear selection", key="packet_clear", width="stretch"):
+        st.session_state["packet_residents"] = []
+    if "packet_residents" not in st.session_state:
+        st.session_state["packet_residents"] = active_ids
+    else:
+        st.session_state["packet_residents"] = [rid for rid in st.session_state["packet_residents"] if rid in resident_ids]
+    current_pgys = {item["id"]: m.current_pgy(item, cutoff) for item in residents}
+    def resident_option(rid: str) -> str:
+        pgy = current_pgys[rid]
+        level = f"PGY{pgy}" if 1 <= pgy <= 4 else "Not started" if pgy < 1 else "Completed training"
+        return f"{labels[rid]} ({level})"
+    selected = st.multiselect("Residents to include", resident_ids, format_func=resident_option,
+                              key="packet_residents")
+    selected_set = set(selected)
+    selected_residents = [item for item in residents if item["id"] in selected_set]
+    review_ids = None
+    common_start = None
+    missing_review = False
+    if basis == "Saved CCC reviews":
+        review_ids = {}
+        for resident in selected_residents:
+            reviews = sorted([review for review in state["reviews"]
+                              if review["resident_id"] == resident["id"]
+                              and review["review_date"] <= cutoff and review["period_end"] <= cutoff],
+                             key=lambda item: (item["review_date"], item.get("updated_at", ""), item["id"]), reverse=True)
+            lookup = {review["id"]: review for review in reviews}
+            options = list(lookup) or ["__missing__"]
+            key = f"packet_review_{resident['id']}"
+            # A missing handoff review must stay visibly unselected, even when
+            # an older review outside the Word page's range is available.
+            if st.session_state.get(key) == "__missing__" and "__missing__" not in options:
+                options.insert(0, "__missing__")
+            elif key in st.session_state and st.session_state[key] not in options:
+                st.session_state[key] = "__missing__"
+                if "__missing__" not in options:
+                    options.insert(0, "__missing__")
+            choice = st.selectbox(
+                f"Review for {labels[resident['id']]}", options, key=key,
+                format_func=lambda value, saved=lookup: "Choose a saved review" if value == "__missing__" else
+                f"PGY{saved[value]['pgy']} {saved[value]['half']} · {saved[value]['academic_year']} · {saved[value]['status']} · {saved[value]['review_date']}")
+            if choice == "__missing__":
+                missing_review = True
+                if not lookup:
+                    st.warning(f"{_escape(labels[resident['id']])} has no saved CCC review through {cutoff}. Save a review or use Current dashboard.")
+            else:
+                review_ids[resident["id"]] = choice
+    else:
+        with st.expander("Report start dates"):
+            use_common = st.checkbox("Use the same start date for all residents", key="packet_common_start")
+            if use_common:
+                earliest = min((m.parse_date(item["start_date"]) for item in selected_residents), default=_today(state))
+                common_start = st.date_input("Reporting period starts", value=earliest, key="packet_start").isoformat()
+            else:
+                st.caption("Each report begins on the resident's own training start date.")
+    duplex = st.checkbox("Start each resident on a new sheet for double-sided printing", value=False,
+                         key="packet_duplex",
+                         help="Adds a blank page between residents when needed. Choose double-sided printing in your PDF viewer.")
+    context = json.dumps({"revision": state["revision"], "updated_at": state.get("updated_at"),
+                          "sha": st.session_state.get("sha"), "residents": sorted(selected),
+                          "basis": basis, "reviews": review_ids, "cutoff": cutoff,
+                          "period_start": common_start, "duplex": duplex}, sort_keys=True)
+    generated = st.session_state.get("generated_packet")
+    if generated and generated.get("context") != context:
+        st.session_state.pop("generated_packet", None)
+        generated = None
+    entries = []
+    if not selected:
+        st.info("Choose at least one resident to prepare the packet.")
+    elif missing_review:
+        st.info("Choose a saved review for every selected resident before preparing the packet.")
+    else:
+        try:
+            entries = plan_packet(state, selected, cutoff, review_ids=review_ids, period_start=common_start)
+        except m.ValidationError as exc:
+            st.error(str(exc))
+    if not entries:
+        st.session_state.pop("generated_packet", None)
+        generated = None
+    if entries:
+        st.caption(f"{len(entries)} resident{'s' if len(entries) != 1 else ''}, in the order shown below.")
+        st.dataframe(pd.DataFrame([{"PGY": entry["pgy_label"], "Resident": entry["name"],
+                                    "Review": (entry["review"]["half"] + " " + entry["review"]["academic_year"]
+                                               if entry["review"] else "Current dashboard"),
+                                    "Evidence through": entry["period_end"]} for entry in entries]),
+                     hide_index=True, width="stretch")
+    if st.button("Prepare print packet", type="primary", width="stretch", disabled=not entries):
+        st.session_state.pop("generated_packet", None)
+        generated = None
+        started = time.monotonic()
+        progress = st.progress(0, text="Preparing the selected resident reports...")
+        cache_keys = [hashlib.sha256(json.dumps({"revision": state["revision"],
+                      "updated_at": state.get("updated_at"), "sha": st.session_state.get("sha"),
+                      "resident": entry["resident_id"], "review": (entry["review"] or {}).get("id"),
+                      "start": entry["period_start"], "end": entry["period_end"]}, sort_keys=True).encode()).hexdigest()
+                      for entry in entries]
+        previous_cache = st.session_state.get("packet_pdf_cache", {})
+        cache = {key: previous_cache[key] for key in cache_keys if key in previous_cache}
+        st.session_state["packet_pdf_cache"] = cache
+        pdfs = []
+        current_name = ""
+        try:
+            for index, (entry, cache_key) in enumerate(zip(entries, cache_keys)):
+                current_name = entry["name"]
+                progress.progress(index / len(entries), text=f"Preparing {index + 1} of {len(entries)}: {_escape(current_name)} ({entry['pgy_label']})")
+                if cache_key not in cache:
+                    _filename, word_bytes = _report_document(state, entry["resident"], "CCC summary",
+                        entry["period_start"], entry["period_end"], review=entry["review"])
+                    cache[cache_key] = docx_to_pdf(word_bytes)
+                pdfs.append(cache[cache_key])
+            current_name = ""
+            progress.progress(1.0, text="Combining the reports in PGY order...")
+            result = merge_packet(entries, pdfs, duplex=duplex)
+            generated = {**result, "context": context,
+                         "filename": f"MedPeds_CCC_Meeting_Packet_{cutoff}.pdf",
+                         "resident_ids": [entry["resident_id"] for entry in entries],
+                         "elapsed_seconds": round(time.monotonic() - started)}
+            st.session_state["generated_packet"] = generated
+        except (m.ValidationError, PreviewError) as exc:
+            if not current_name:
+                st.session_state.pop("packet_pdf_cache", None)
+            name = f"{_escape(current_name)}: " if current_name else ""
+            st.error(name + str(exc))
+            st.info("The complete packet is not ready. Try again to finish all selected residents.")
+        except Exception:
+            if not current_name:
+                st.session_state.pop("packet_pdf_cache", None)
+            st.error("The complete packet could not be prepared. Try again or open an individual report to check it.")
+        finally:
+            progress.empty()
+    if not generated:
+        return
+    st.success(f"Ready to print: {len(generated['rows'])} residents, {generated['page_count']} pages.")
+    st.download_button("Download print packet (PDF)", generated["pdf"], generated["filename"],
+                        "application/pdf", key="packet_download_pdf", type="primary", width="stretch")
+    st.caption("Open the downloaded PDF and print the whole file once. The reports are already grouped by PGY.")
+    with st.expander("Pages for each resident"):
+        st.dataframe(pd.DataFrame([{"PGY": row["pgy_label"], "Resident": row["name"],
+                                    "Pages": f"{row['start_page']}-{row['end_page']}"}
+                                   for row in generated["rows"]]), hide_index=True, width="stretch")
+    if st.checkbox("Show packet preview", key="packet_show_preview"):
+        pdf_uri = "data:application/pdf;base64," + base64.b64encode(generated["pdf"]).decode("ascii")
+        try:
+            from streamlit_pdf import pdf_viewer
+            pdf_viewer(pdf_uri, height=900, key="meeting_packet_" + hashlib.sha256(generated["pdf"]).hexdigest())
+        except Exception:
+            st.info("The packet is ready. Download the PDF above to view and print it.")
 
 
 def _roster(state: dict, store: GitHubStore) -> None:
@@ -1997,16 +2218,18 @@ def _sidebar(state: dict) -> str:
         identity = st.session_state.get("identity", {})
         st.text(identity.get("display_name", "Fictional preview"))
         if _permission("export") or st.session_state.get("demo"):
+            if st.button("Print meeting packet", key="sidebar_print_packet", width="stretch"):
+                st.session_state["nav_target"] = "Print meeting packet"
             if st.button("Preview Word reports as PDF", key="sidebar_pdf_preview", type="primary", width="stretch"):
                 st.session_state["nav_target"] = "Report preview"
         if st.session_state.get("demo"):
-            pages = ["Program dashboard", "Yearly progress", "Resident review", "Evaluation flagger", "Word reports", "Report preview"]
+            pages = ["Program dashboard", "Yearly progress", "Resident review", "Evaluation flagger", "Word reports", "Print meeting packet", "Report preview"]
             st.caption("Fictional data only. Uploads and saving are unavailable.")
         else:
             pages = ["Program dashboard"]
             if _permission("upload"):
                 pages.append("Upload files")
-            pages.extend(["Yearly progress", "Resident review", "Evaluation flagger", "Word reports", "Report preview"])
+            pages.extend(["Yearly progress", "Resident review", "Evaluation flagger", "Word reports", "Print meeting packet", "Report preview"])
             if _permission("manage"):
                 pages.append("Administration")
         if st.session_state.get("nav_target") in pages:
@@ -2025,6 +2248,7 @@ def _sidebar(state: dict) -> str:
                 st.session_state.pop("state", None)
                 st.session_state.pop("generated_export", None)
                 st.session_state.pop("generated_preview", None)
+                _clear_packet_results()
                 st.rerun()
             if st.button("Sign out", width="stretch"):
                 _clear_session()
@@ -2101,6 +2325,8 @@ def run() -> None:
         _evaluation_flagger_page(state, store)
     elif page == "Word reports":
         _word_reports(state)
+    elif page == "Print meeting packet":
+        _print_meeting_packet(state)
     elif page == "Report preview":
         _report_preview(state)
     elif page == "Administration":
@@ -2129,5 +2355,7 @@ def run_demo() -> None:
         _evaluation_flagger_page(state, None)
     elif page == "Word reports":
         _word_reports(state)
+    elif page == "Print meeting packet":
+        _print_meeting_packet(state)
     elif page == "Report preview":
         _report_preview(state)

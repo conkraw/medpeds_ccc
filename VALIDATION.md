@@ -2,9 +2,21 @@
 
 ## Current update
 
-Version 1.4.0, packaged November 27, 2026, was checked with Python 3.12 and the pinned application dependencies. The version label identifies this complete bundle and does not change the stored data schema.
+Version 1.5.0, packaged December 3, 2026, was checked with Python 3.12 and the pinned application dependencies. The version label identifies this complete bundle and does not change the stored data schema.
 
-Verification passed 436 focused tests plus 8 subtests, including the corrected historical-milestone assertion that previously expected automatic prose in the CCC review box. It covered the four manual review fields, separate checkpoint selection, persistence and reporting, along with PDF conversion, preview navigation, upload parsing, resident matching, duplicate handling and upload batching.
+## Meeting packet checks
+
+The new packet core passed 35 focused tests for PGY and surname ordering, exact reporting periods, explicit saved reviews, finalized snapshots, selected-only output, every source page retained, page dimensions, bookmarks, metadata, duplex padding and invalid-PDF failures. Missing residents or reviews cannot silently disappear from the packet.
+
+All 125 targeted tests passed: 35 packet core checks, 11 production Streamlit packet checks and 79 existing report, review-notes, PDF preview and grouped-export checks. The UI checks cover navigation, selection, saved reviews, shared start-date handoff from Word reports, empty selections, context invalidation, successful-PDF reuse, retries, permissions and session cleanup. Conversion failures retain completed resident PDFs for retry. Merge failures clear that cache so a retry regenerates the inputs.
+
+Five fictional resident reports across PGY1 through PGY4 were generated with the production Word builder and converted with LibreOffice. Their 24 pages remained intact in the normal packet. The duplex packet had 27 pages, with blank pages only at the required boundaries and no trailing blank page. All source page text, page boxes and rotations matched. Rendered inspection covered every resident boundary, the four manual review fields, milestone tables and both specialty evaluation sections. No clipping, overlap or unexpected reflow was found.
+
+The final staged package imported all 16 application modules and passed production and demo startup checks. The new packet page opened without starting PDF conversion. Synthetic test data and QA files are excluded from the deployment ZIP.
+
+## Previous review-notes update
+
+Version 1.4.0 verification passed 436 focused tests plus 8 subtests, including the corrected historical-milestone assertion that previously expected automatic prose in the CCC review box. It covered the four manual review fields, separate checkpoint selection, persistence and reporting, along with PDF conversion, preview navigation, upload parsing, resident matching, duplicate handling and upload batching.
 
 This is a complete deployment bundle. Internal test files and development-only fixtures are not included in the ZIP.
 

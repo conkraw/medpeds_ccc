@@ -1,6 +1,6 @@
 # Med-Peds CCC dashboard
 
-Complete package version 1.4.0, November 27, 2026.
+Complete package version 1.5.0, December 3, 2026.
 
 This complete deployment package includes the resident dashboard, encrypted GitHub storage, Word reports, PDF previews, evaluation comment selection, and the updated Pediatrics milestone importer. EPA Tracker reports titled Competency scores and rotation comments can now supply both scores and written evaluation comments through the milestone upload area.
 
@@ -24,6 +24,7 @@ After committing the files, reboot the Streamlit app and refresh your browser. T
 | Resident review | Review evidence and milestone history, then document a dated CCC checkpoint. |
 | Evaluation flagger | Review low ratings and choose written comments for the CCC summary. |
 | Word reports | Prepare a CCC summary, progress report or CCC letter for one resident or a group. |
+| Print meeting packet | Choose residents and download one printable PDF grouped by PGY. |
 | Report preview | View a generated Word report as a PDF and download either format. |
 | Administration | Manage residents and aliases, exclude incorrect uploads, back up or restore encrypted data, and download templates. |
 
@@ -92,6 +93,20 @@ An administrator can set separate cutoffs for competency/other ratings and EPA r
 Reviewers and administrators can review comments and save the ones to include. The CCC summary places selected comments on their own page after the Medicine and Pediatrics evaluation summaries. That page contains the evaluator, specialty designation and selected comment text, without the triggering scores. Peer evaluator names remain suppressed.
 
 ## Word reports and PDF previews
+
+### Print selected residents together
+
+Choose Print meeting packet in the sidebar. Select the residents for the meeting and the Evidence through date, then click Prepare print packet. Download print packet (PDF) gives you one file to open and print once. The reports are grouped by PGY1 through PGY4 and sorted by surname within each group. Each resident starts on a new page. The PDF also has PGY and resident bookmarks, and the app shows page ranges.
+
+Current dashboard uses each resident's regular CCC summary through the selected date. To print saved midyear or end-of-year assessments, select Saved CCC reviews and choose the review for each resident. The packet uses each selected review's PGY and dates. Finalized reviews retain their saved evidence and notes. A selected resident without an eligible saved review must be resolved before a packet is prepared.
+
+For double-sided printing, select Start each resident on a new sheet for double-sided printing. The app inserts a blank page between residents only when needed. Choose double-sided printing in your PDF viewer when printing the downloaded packet.
+
+The default reporting range begins on each resident's training start date. Report start dates lets you choose a shared start when needed. On Word reports, Several residents now offers Print selected residents together, which carries the selection and report dates to the packet page.
+
+Preparing a packet shows progress for each resident. Viewing or downloading a ready packet does not regenerate it. Unchanged individual PDFs are reused within the signed-in session when you adjust the selection or print setting. Saving data or refreshing clears prepared files so the next packet reflects the saved records. The app offers the combined PDF only after every selected report is ready.
+
+### Individual Word reports and previews
 
 CCC summary uses the notebook-based tables and separate Medicine and Pediatrics evaluation pages. It includes the imported milestones, yearly progress and saved CCC narrative. Evaluation comments are cleaned of question prompts and Comment prefixes. Resident-on-resident evaluator names are suppressed.
 

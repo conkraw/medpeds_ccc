@@ -1,6 +1,6 @@
 MED-PEDS CCC COMPLETE APP
-Version 1.4.0
-Packaged November 27, 2026
+Version 1.5.0
+Packaged December 3, 2026
 
 This ZIP contains the complete deployable application and the latest updates.
 You do not need to combine it with an earlier update ZIP.
@@ -26,7 +26,7 @@ UPDATE YOUR EXISTING APP
    may take longer while LibreOffice Writer and the PDF viewer are installed.
 
 5. Sign in with your existing account. Your saved roster should load.
-   Administration shows App version 1.4.0. If the app offers to create an
+   Administration shows App version 1.5.0. If the app offers to create an
    empty dashboard when you expect existing records, check that Secrets still
    point to the existing encrypted file before continuing.
 
@@ -35,6 +35,12 @@ The scripts/generate_secrets.py setup instructions are for a new installation.
 
 LATEST UPDATES INCLUDED
 
+- Print meeting packet in the sidebar: select residents and create one
+  printable PDF grouped by PGY, alphabetically within each group.
+- Current dashboard reports or a selected saved CCC review for each resident.
+- Each resident starts a new page, with optional blank pages for printing
+  each resident on a fresh sheet when using double-sided printing.
+- Progress while preparing the packet, with unchanged PDFs reused on retry.
 - Four manual review fields in Yearly progress for every PGY's Midyear and
   End of year checkpoint. Each review stays separate.
 - Blank Word review sections until you enter and save text. Imported
@@ -58,6 +64,31 @@ LATEST UPDATES INCLUDED
 - Evaluation flagger and selected comments in the CCC Word document.
 - Annual exam scores, clinic tallies, and observed encounters.
 - Existing roster matching, duplicate checks, encrypted storage, and accounts.
+
+PRINT THE RESIDENTS FOR A CCC MEETING
+
+Open Print meeting packet in the sidebar. Choose the residents to include
+and check the Evidence through date. Select all active residents and Clear
+selection make it easy to start a new selection.
+
+Use Current dashboard for the usual CCC summaries. For a particular review,
+choose Saved CCC reviews and select each resident's midyear or end-of-year
+checkpoint. Saved reviews use their own reporting dates and PGY.
+
+Click Prepare print packet. After all selected reports are ready, click
+Download print packet (PDF). Open that one file and print the whole packet.
+It is already grouped by PGY1, PGY2, PGY3 and PGY4, with residents sorted
+by surname within each group. Each resident begins on a new page.
+
+If printing on both sides, select the new-sheet option before preparing
+the packet, then enable double-sided printing in your PDF viewer. This
+keeps the next resident from starting on the back of the previous report.
+
+On Word reports, choose Several residents and use Print selected residents
+together to carry those selections and dates to the packet page.
+
+Include the updated requirements.txt when installing this version. It adds
+the PDF combining dependency. Reboot Streamlit after replacing the files.
 
 ENTER A MIDYEAR OR END-OF-YEAR REVIEW
 

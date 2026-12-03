@@ -4,6 +4,8 @@
 
 This complete package replaces application files. It does not replace the encrypted resident archive.
 
+Version 1.5.0 adds a PDF meeting packet from the existing resident CCC reports. It does not add or migrate saved dashboard fields. Each selected report is generated through the same Word builder and local PDF converter before the PDFs are combined in PGY order. Include the updated requirements.txt for pypdf.
+
 Keep the existing Streamlit Secrets, encryption key, GitHub token, data repository, branch and data path. Existing saved records can be read by the updated app. Do not create a new encryption key or initialize an empty dashboard as part of this update.
 
 Whole original exports are not retained from new uploads. Earlier app versions may have stored separate encrypted originals. Preserve the existing data repository if those historical objects are needed.

@@ -127,3 +127,5 @@ The Evaluation flagger lets you select comments for a separate page after the sp
 
 Current reports default from the resident's start date through today. Saved reviews use their own period, and Final reviews use their preserved data. Word files are ordinary editable DOCX files. Report preview converts the generated Word file to PDF.
 
+Print meeting packet combines selected CCC summaries into one PDF ordered by PGY and surname. Current dashboard reports use the chosen cutoff and each resident's start date, or an optional shared start. Saved CCC reviews use the explicitly selected review's dates and PGY. Every selected resident must have a complete report before the combined PDF is offered. Optional duplex padding adds blank pages between residents, and the app's page ranges refer to each resident's report pages.
+
