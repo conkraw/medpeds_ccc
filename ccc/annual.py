@@ -58,6 +58,47 @@ def review_for_checkpoint(state: dict, resident_id: str, pgy: int, half: str,
     return copy.deepcopy(matches[0]) if matches else None
 
 
+def latest_review_for_report(reviews: list[dict], resident_id: str, through: Any) -> dict | None:
+    """Return one latest saved checkpoint whose evidence is within the cutoff.
+
+    Training-year identity, PGY, and checkpoint determine recency. Editing an
+    earlier checkpoint later does not make it the latest assessment. Selection
+    never depends on whether any narrative field is populated, so a saved blank
+    does not resurrect an older review's text. A scheduled meeting after the
+    cutoff does not hide notes already saved for eligible evidence.
+    """
+    cutoff = m.parse_date(through)
+    if cutoff is None:
+        raise m.ValidationError("Choose a valid evidence cutoff for the report.")
+    candidates = []
+    for review in reviews:
+        if not isinstance(review, dict) or review.get("resident_id") != resident_id:
+            continue
+        pgy, half = review.get("pgy"), review.get("half")
+        if type(pgy) is not int or pgy not in range(1, 5) or half not in m.HALVES:
+            continue
+        evidence_value = review.get("period_end")
+        if evidence_value in (None, ""):
+            evidence_value = review.get("review_date")
+        evidence_date = m.parse_date(evidence_value)
+        if evidence_date is None or evidence_date > cutoff:
+            continue
+        first = m.parse_date(review.get("period_start"))
+        if first and first > evidence_date:
+            continue
+        academic = review.get("academic_year")
+        match = re.fullmatch(r"(\d{4})-(\d{4})", academic) if isinstance(academic, str) else None
+        if match and int(match[2]) == int(match[1]) + 1:
+            training_year = int(match[1])
+        else:
+            training_year = int(m.academic_year(first or evidence_date).split("-")[0])
+        key = (training_year, pgy, m.HALVES.index(half), first or date.min,
+               evidence_date, m.parse_date(review.get("review_date")) or date.min,
+               str(review.get("updated_at", "")), str(review.get("id", "")))
+        candidates.append((key, review))
+    return copy.deepcopy(max(candidates, key=lambda item: item[0])[1]) if candidates else None
+
+
 def default_review(resident: dict, progress: dict, half: str, as_of: Any = None) -> dict:
     """Blank review notes for the selected training year, through the supplied date."""
     period = _period(progress)

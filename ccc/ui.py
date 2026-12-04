@@ -816,7 +816,7 @@ def _yearly_review_notes(state: dict, resident: dict, progress: dict, store: Git
     review = annual.review_for_checkpoint(state, resident["id"], pgy, half, academic_year)
     defaults = review or annual.default_review(resident, progress, half, _today(state))
     label = f"PGY{pgy} {half} · {academic_year}"
-    st.caption(f"{label}. Each checkpoint has its own notes. These four sections stay blank in the Word report until you enter and save text.")
+    st.caption(f"{label}. Each checkpoint has its own notes. Current reports display the latest saved review.")
     _yearly_ai_comments(state, resident, defaults)
     form_key = f"{prefix}_{half}_{defaults.get('id', 'new')}_{state['revision']}"
     fields = defaults.get("fields", {})
@@ -1658,9 +1658,10 @@ def _word_reports(state: dict) -> None:
     if document_type == "CCC summary":
         st.caption("Uses your table format, with Medicine and Pediatrics evaluation summaries starting on separate pages.")
         st.caption("Saved choices from Evaluation flagger appear on a separate comments page after both evaluation summaries.")
-        st.caption("The four review sections use the notes you saved for that checkpoint in Yearly progress. Select a saved review above to share a specific midyear or end-of-year assessment.")
+    if document_type in {"CCC summary", "Progress report"}:
+        st.caption("Current reports use the latest saved Overall impression, Areas for growth, Patterns over time and Med-Peds CCC review through the evidence cutoff. Selecting a saved review uses that checkpoint's own notes.")
     st.caption("Downloads are standard Word files. No export passphrase is required.")
-    context = json.dumps({"revision": state["revision"], "residents": [r["id"] for r in selected_residents],
+    context = json.dumps({"renderer": __version__, "revision": state["revision"], "residents": [r["id"] for r in selected_residents],
                           "review": selected_review, "start": start, "end": end, "type": document_type,
                           "protected": False, "details": details, "basis": bulk_basis,
                           "own_start_dates": own_start_dates}, sort_keys=True)
@@ -1814,10 +1815,12 @@ def _report_preview(state: dict) -> None:
                else document_type == "CCC summary")
     if document_type == "CCC summary":
         st.caption("Includes the same milestone tables, specialty summaries, and selected comments as your Word report.")
+    if review is None and document_type in {"CCC summary", "Progress report"}:
+        st.caption("The four review sections use the resident's latest saved review through the evidence cutoff.")
 
     # A preview belongs only to this signed-in session and this saved context.
     # Do not put resident documents in shared Streamlit caches or GitHub.
-    context = json.dumps({"revision": state["revision"], "updated_at": state.get("updated_at"),
+    context = json.dumps({"renderer": __version__, "revision": state["revision"], "updated_at": state.get("updated_at"),
                           "sha": st.session_state.get("sha"), "resident": resident["id"],
                           "review": selected_review, "start": start, "end": end,
                           "type": document_type, "details": details}, sort_keys=True)
@@ -1907,7 +1910,7 @@ def _print_meeting_packet(state: dict) -> None:
     basis = st.radio("Report basis", ["Current dashboard", "Saved CCC reviews"],
                      horizontal=True, key="packet_basis")
     if basis == "Current dashboard":
-        st.caption("Uses the same CCC summary as Word reports, including saved notes for the matching checkpoint.")
+        st.caption("Uses the same CCC summary as Word reports, including each resident's latest saved review notes through the evidence cutoff.")
     else:
         st.caption("Choose the midyear or end-of-year review for each resident. Finalized reviews use their preserved data. PGY comes from the selected review.")
 
@@ -1971,7 +1974,7 @@ def _print_meeting_packet(state: dict) -> None:
     duplex = st.checkbox("Start each resident on a new sheet for double-sided printing", value=False,
                          key="packet_duplex",
                          help="Adds a blank page between residents when needed. Choose double-sided printing in your PDF viewer.")
-    context = json.dumps({"revision": state["revision"], "updated_at": state.get("updated_at"),
+    context = json.dumps({"renderer": __version__, "revision": state["revision"], "updated_at": state.get("updated_at"),
                           "sha": st.session_state.get("sha"), "residents": sorted(selected),
                           "basis": basis, "reviews": review_ids, "cutoff": cutoff,
                           "period_start": common_start, "duplex": duplex}, sort_keys=True)
@@ -2004,7 +2007,7 @@ def _print_meeting_packet(state: dict) -> None:
         generated = None
         started = time.monotonic()
         progress = st.progress(0, text="Preparing the selected resident reports...")
-        cache_keys = [hashlib.sha256(json.dumps({"revision": state["revision"],
+        cache_keys = [hashlib.sha256(json.dumps({"renderer": __version__, "revision": state["revision"],
                       "updated_at": state.get("updated_at"), "sha": st.session_state.get("sha"),
                       "resident": entry["resident_id"], "review": (entry["review"] or {}).get("id"),
                       "start": entry["period_start"], "end": entry["period_end"]}, sort_keys=True).encode()).hexdigest()

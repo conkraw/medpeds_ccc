@@ -695,20 +695,24 @@ def build_resident_report(
     Callers must supply already active evidence for draft/current reports; the
     selected resident ID and the date window are independently checked here.
     """
+    from ccc.annual import latest_review_for_report
+
     selected, own, start, end = _select_records(resident, records, review, period_start, period_end)
+    narrative_review = (review if review is not None else
+                        latest_review_for_report(reviews, resident["id"], end))
     doc = _new_document("Resident competency review", program_name)
     _labeled(doc, "Resident", resident.get("name"), missing=True)
-    _labeled(doc, "Review", _checkpoint(review))
-    _labeled(doc, "Academic year", review.get("academic_year") if review else None)
+    _labeled(doc, "Review", _checkpoint(narrative_review))
+    _labeled(doc, "Academic year", narrative_review.get("academic_year") if narrative_review else None)
     _labeled(doc, "Reporting period", _period(start, end))
-    _labeled(doc, "Coach", _fields(review).get("coach_name"))
+    _labeled(doc, "Coach", _fields(narrative_review).get("coach_name"))
     _labeled(doc, "Expected graduation", _date(resident["graduation_date"]) if _iso(resident.get("graduation_date")) else None)
     if review and str(review.get("status", "")).casefold() == "final":
         doc.add_paragraph("This report uses the evidence saved with the finalized review.")
     else:
         doc.add_paragraph("This report brings the imported evidence and entered committee review together for the selected dates.")
     _heading_content(doc, "Rotations during the review period", _fields(review).get("rotation_summary"))
-    _review_section(doc, review)
+    _review_section(doc, narrative_review)
     _coverage(doc, selected, own, start, end)
     _manual_activity(doc, review)
     _milestones(doc, selected)

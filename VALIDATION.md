@@ -2,6 +2,16 @@
 
 ## Current update
 
+Version 1.6.1, packaged December 3, 2026, fixes latest-review narrative selection in current CCC summaries, Progress reports, PDF previews and meeting packets. The four narrative sections come from one latest eligible saved checkpoint. Existing live evidence windows and explicit historical or finalized review selections remain separate.
+
+The correction covers training-year and checkpoint order, later edits to older reviews, blank fields in the latest review, future evidence cutoffs, scheduled meeting dates after the cutoff, repeated and off-cycle years, resident isolation and legacy narrative fields. Report cache identities now include the app version.
+
+Nine focused selection checks and twelve output integration checks passed. The output checks used the actual Word download interface, LibreOffice PDF preview conversion and a two-resident Print meeting packet. The generated Word files and the merged PDF were read back to verify that all four latest narratives were present and older narratives were absent. Explicit historical reviews and finalized snapshots retained their own content.
+
+The existing eight comment-export checks and seven Yearly progress interface checks also passed. These checks used fictional residents and in-memory storage. The user's deployed app and saved resident records were not accessed or changed.
+
+## Previous comments update
+
 Version 1.6.0, packaged December 3, 2026, adds direct comment preparation in Yearly progress. The stored data schema and existing Word/PDF builders are unchanged.
 
 The comment export was checked with fictional records for resident and date selection, excluded sources, inactive records, finalized evidence, specialty grouping, repeated comments in separate evaluations, removal of question and score text, known-name cleanup, empty results and long comments. Source state remains unchanged.

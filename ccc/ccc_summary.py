@@ -26,7 +26,7 @@ from bs4 import BeautifulSoup
 
 from ccc import model as m
 from ccc import notebook_word as word
-from ccc.annual import FIELD_LABELS as ANNUAL_LABELS
+from ccc.annual import FIELD_LABELS as ANNUAL_LABELS, latest_review_for_report
 from ccc.evaluation_summary import _is_convenience_text, evaluation_rows
 from ccc.reports import _blank, _iso, _number, _text
 
@@ -44,6 +44,7 @@ class _Context:
     explicit_review: bool
     final: bool
     limited_final_history: bool
+    manual_narrative_review: dict | None
 
     @property
     def fields(self) -> dict:
@@ -133,7 +134,8 @@ def _context(resident: dict, records: list[dict], reviews: list[dict], start: st
     for entry in annual:
         latest_annual[(entry.get("pgy"), entry.get("academic_year"), entry.get("period_start"), entry.get("period_end"))] = entry
     return _Context(profile, start, end, evidence, cumulative, history,
-                    list(latest_annual.values()), narrative_review, review is not None, final, limited)
+                    list(latest_annual.values()), narrative_review, review is not None, final, limited,
+                    deepcopy(review) if review is not None else latest_review_for_report(reviews, resident_id, end))
 
 
 def _fmt(value: Any, *, decimals: int | None = None) -> str:
@@ -335,31 +337,29 @@ def _target(ctx: _Context, entries: list[dict]) -> str:
 
 
 def _manual_narrative_fields(ctx: _Context, entries: list[dict], target: str) -> dict:
-    """Use only the entered assessment for this exact review checkpoint.
+    """Use one latest eligible assessment, or the explicitly selected review.
 
     Source notes, imported scores, and other assessment fields are not prose
-    for these four boxes. A current report must also not carry an earlier
-    checkpoint's narrative into a checkpoint the reviewer has not completed.
+    for these four boxes. A current report carries the latest saved assessment
+    through its evidence cutoff, even when its current reporting checkpoint is
+    newer. Missing or cleared fields stay blank instead of mixing reviews.
     """
     if ctx.explicit_review:
         return ctx.fields
-    first = _training_year_start(ctx, ctx.pgy, ctx.period_end, entries)
-    if target == "r4eoy" and m.current_pgy(ctx.resident, ctx.period_end) > 4 and not any(
-        entry.get("pgy") == 4 and entry.get("fields")
-        and entry.get("period_start", "9999") <= ctx.period_end <= entry.get("period_end", "")
-        for entry in entries
-    ):
-        # As with the report title, retain the last scheduled checkpoint after
-        # graduation unless a repeated or extended PGY4 has been recorded.
-        first = m.add_months(date.fromisoformat(ctx.resident["start_date"]), 36)
-    academic_year = m.academic_year(first)
-    matching = [review for review in _eligible_history(ctx)
-                if _review_target(review) == target
-                and review.get("academic_year") == academic_year]
-    if not matching:
+    selected = ctx.manual_narrative_review
+    if not selected:
         return {}
-    fields = matching[-1].get("fields", {})
-    return fields if isinstance(fields, dict) else {}
+    fields = selected.get("fields", {})
+    if not isinstance(fields, dict):
+        return {}
+    result = deepcopy(fields)
+    source_target = _review_target(selected)
+    for modern, legacy in _MANUAL_NARRATIVE_MAP.items():
+        if modern not in result:
+            # Legacy HTML belongs to this selected review's own checkpoint.
+            # Modern keys, including explicit empty strings, take precedence.
+            result[f"{legacy}_{target}"] = fields.get(f"{legacy}_{source_target}", "")
+    return result
 
 
 def _paragraphs(parts: Iterable[Any]) -> str:
@@ -630,7 +630,7 @@ def _prepare_row(ctx: _Context) -> pd.Series:
                graduation_date=_text(ctx.resident.get("graduation_date")))
     row[f"subject_status_{target}"] = f"R{ctx.pgy}"
     row[f"review_period_{target}"] = f"{ctx.period_start} to {ctx.period_end}"
-    row[f"ccc_meeting_date_{target}"] = _text((ctx.narrative_review or {}).get("review_date"))
+    row[f"ccc_meeting_date_{target}"] = _text((ctx.manual_narrative_review or {}).get("review_date"))
     rotations = _text(ctx.fields.get("rotation_summary"))
     if not rotations:
         rotations = _join_distinct((record.get("rotation") for record in ctx.evidence), "; ")
@@ -669,7 +669,7 @@ def _prepare_row(ctx: _Context) -> pd.Series:
     for modern, legacy in _MANUAL_NARRATIVE_MAP.items():
         destination = f"{legacy}_{target}"
         # A saved empty string explicitly clears the box. Legacy text is used
-        # only from the matching review, never from an unscoped roster value.
+        # only from the selected review, never from an unscoped roster value.
         row[destination] = (_paragraphs([narrative_fields[modern]])
                             if modern in narrative_fields
                             else _scalar(narrative_fields.get(destination, "")))

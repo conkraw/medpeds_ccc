@@ -62,11 +62,15 @@ The prompt asks for a balanced summary, distinguishes recurring themes from isol
 
 ### Save review notes
 
-These four Word sections contain only the corresponding saved text. A section remains blank until text is entered and saved. Clearing a field and saving makes that section blank again. Milestone scores and source details are no longer added automatically to these boxes. Scores and evaluation comments remain in their existing report tables.
+Current Word reports, PDF previews and print packets use the four sections from the resident's latest saved review through the report's evidence cutoff. For example, when PGY1 Midyear, PGY1 Year end and PGY2 Midyear are saved, the report uses PGY2 Midyear. The report does not require that checkpoint to match the one inferred from today's date.
+
+All four sections come from that one review. A blank field in the latest review stays blank instead of pulling text from an older review. Editing an older checkpoint does not make it newer than a later training checkpoint. Milestone scores and source details are not added to these boxes. Scores and evaluation comments remain in their existing report tables.
 
 The notes use the same saved review as Resident review, so there is no second copy to maintain. Existing review fields and finalized versions are retained. Finalized notes are read-only until an administrator uses the existing reopen action in Review history.
 
-To prepare a specific review for the resident, open Word reports and choose its PGY, Midyear or Year end, and academic year under Use evidence from. Current dashboard reports include notes only from the matching checkpoint through the report cutoff. A new checkpoint starts blank.
+To prepare a specific historical review for the resident, open Word reports and choose its PGY, Midyear or Year end, and academic year under Use evidence from. That explicit selection uses its own notes and preserved finalized evidence when applicable. A new checkpoint's editing fields start blank until you save notes for it.
+
+For current reports, the review's evidence cutoff determines whether its notes are eligible. A later scheduled committee meeting does not hide already saved notes for eligible evidence. The report's selected evidence dates and its evaluation comments are kept separate from this latest-note selection.
 
 Review dates can be adjusted in the notes form. For a new review, the default evidence cutoff is today or the checkpoint end, whichever comes first within the selected training year. Saving notes does not change the yearly scores below them.
 
@@ -112,7 +116,7 @@ Reviewers and administrators can review comments and save the ones to include. T
 
 Choose Print meeting packet in the sidebar. Select the residents for the meeting and the Evidence through date, then click Prepare print packet. Download print packet (PDF) gives you one file to open and print once. The reports are grouped by PGY1 through PGY4 and sorted by surname within each group. Each resident starts on a new page. The PDF also has PGY and resident bookmarks, and the app shows page ranges.
 
-Current dashboard uses each resident's regular CCC summary through the selected date. To print saved midyear or end-of-year assessments, select Saved CCC reviews and choose the review for each resident. The packet uses each selected review's PGY and dates. Finalized reviews retain their saved evidence and notes. A selected resident without an eligible saved review must be resolved before a packet is prepared.
+Current dashboard uses each resident's regular CCC summary through the selected date, including all four narrative sections from their latest eligible saved review. To print specific saved midyear or end-of-year assessments, select Saved CCC reviews and choose the review for each resident. The packet uses each selected review's PGY and dates. Finalized reviews retain their saved evidence and notes. A selected resident without an eligible saved review must be resolved before a packet is prepared.
 
 For double-sided printing, select Start each resident on a new sheet for double-sided printing. The app inserts a blank page between residents only when needed. Choose double-sided printing in your PDF viewer when printing the downloaded packet.
 

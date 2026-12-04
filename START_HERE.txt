@@ -1,5 +1,5 @@
 MED-PEDS CCC COMPLETE APP
-Version 1.6.0
+Version 1.6.1
 Packaged December 3, 2026
 
 This ZIP contains the complete deployable application and the latest updates.
@@ -26,7 +26,7 @@ UPDATE YOUR EXISTING APP
    may take longer while LibreOffice Writer and the PDF viewer are installed.
 
 5. Sign in with your existing account. Your saved roster should load.
-   Administration shows App version 1.6.0. If the app offers to create an
+   Administration shows App version 1.6.1. If the app offers to create an
    empty dashboard when you expect existing records, check that Secrets still
    point to the existing encrypted file before continuing.
 
@@ -35,6 +35,11 @@ The scripts/generate_secrets.py setup instructions are for a new installation.
 
 LATEST UPDATES INCLUDED
 
+- Current Word reports, PDF previews and print packets now display the four
+  narrative sections from the resident's latest saved review. For example,
+  PGY2 Midyear supersedes PGY1 Midyear and PGY1 End of year.
+- Editing an older review does not replace a later checkpoint's assessment.
+  Report caches refresh after this update so older prepared files are not reused.
 - Prepare comments for AI in Yearly progress. Copy the selected review's
   Medicine and Pediatrics comments directly, with editable analysis
   instructions for the four review sections. No PDF preparation is needed.
@@ -123,13 +128,15 @@ Midyear or End of year under Review checkpoint. Enter Overall impression,
 Areas for growth, Patterns over time, and Med-Peds CCC review as needed.
 Click Save review notes before switching the year, checkpoint, or resident.
 
-Leave any section blank until you are ready to write it. Saving a blank
-field clears that section in the Word report. Notes from a different
-checkpoint do not fill it automatically.
+Leave any section blank until you are ready to write it. Current reports use
+all four sections from the latest saved review through the evidence cutoff.
+A blank field in that review stays blank. Older notes do not fill its gaps.
 
-Open Word reports. Under Use evidence from, select that saved PGY,
-checkpoint and academic year, then Prepare Word download. Open PDF preview
-lets you review the same Word document before downloading it.
+Open Word reports and use Current dashboard date range, then Prepare Word
+download. Print meeting packet uses the same latest notes under Current
+dashboard. If you specifically need an older assessment, select that saved
+PGY, checkpoint and academic year instead. Open PDF preview lets you review
+the same Word document before downloading it.
 
 These notes are shared with Resident review. Existing finalized reviews
 remain read-only until reopened through Review history. The yearly exam,
