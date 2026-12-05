@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections import defaultdict
 from copy import deepcopy
 from io import BytesIO
-import re
 from typing import Any
 
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
@@ -20,6 +19,7 @@ from docx.shared import Inches, Pt, RGBColor
 from ccc import model as m
 from ccc.annual import NARRATIVE_FIELDS
 from ccc.ccc_summary import _context, _year_entries
+from ccc.milestone_history import add_milestone_history
 from ccc.reports import _blank, _date, _fields, _iso, _new_document, _number, _text
 from ccc.semiannual import QUESTIONS, SECTIONS
 
@@ -189,53 +189,6 @@ def _year_label(entry: dict) -> str:
     return f"PGY{entry['pgy']}\n{_text(entry.get('academic_year'))}"
 
 
-def _natural_metric(value: str) -> tuple:
-    match = re.fullmatch(r"(PC|MK|SBP|PBLI|PRO|ICS)(\d+)", value)
-    if match:
-        return (("PC", "MK", "SBP", "PBLI", "PRO", "ICS").index(match[1]), int(match[2]), "")
-    return (6, 0, value.casefold())
-
-
-def _metric(value: Any) -> str:
-    original = _text(value)
-    code = re.sub(r"[\s_-]+", "", original).upper()
-    code = re.sub(r"^PROF(?=\d)", "PRO", code)
-    return code if re.fullmatch(r"(?:PC|MK|SBP|PBLI|PRO|ICS)\d+", code) else original
-
-
-def _milestones(doc: Any, records: list[dict]) -> None:
-    grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    for record in records:
-        if record.get("category") == "milestones" and record.get("specialty") in {"Medicine", "Pediatrics"}:
-            grouped[(record["specialty"], _metric(record.get("metric")))].append(record)
-    if not grouped:
-        return
-    selected = {}
-    multiple = False
-    for key, group in grouped.items():
-        latest = max(_record_date(record) for record in group)
-        values = []
-        for record in group:
-            if _record_date(record) == latest:
-                value = _value(record.get("value"))
-                if not value:
-                    value = _text((record.get("values") or {}).get("assessment_status"))
-                if value and value not in values:
-                    values.append(value)
-        multiple = multiple or len(values) > 1
-        selected[key] = (", ".join(values), _date(latest) if latest else "")
-    rows = []
-    for metric in sorted({key[1] for key in selected}, key=_natural_metric):
-        medicine, med_date = selected.get(("Medicine", metric), ("", ""))
-        pediatrics, peds_date = selected.get(("Pediatrics", metric), ("", ""))
-        rows.append([metric, medicine, med_date, pediatrics, peds_date])
-    _label(doc, "Milestones", "Most recent recorded result for each competency")
-    _table(doc, ["Milestone", "Medicine", "As of", "Pediatrics", "As of"], rows,
-           [1.05, 1.2, 1.8, 1.2, 1.85])
-    if multiple:
-        _note(doc, "More than one result on the most recent date is shown together for review.")
-
-
 def _observed_encounters(doc: Any, entries: list[dict]) -> None:
     rows = []
     for entry in entries:
@@ -374,7 +327,7 @@ def _supporting_evidence(doc: Any, number: int, ctx: Any, entries: list[dict], f
         _label(doc, "Areas for growth", fields.get("areas_for_growth"))
         _label(doc, "Planned next steps", fields.get("action_plan"))
     elif number == 5:
-        _milestones(doc, ctx.evidence)
+        add_milestone_history(doc, ctx, entries)
         _observed_encounters(doc, entries)
         _label(doc, "Observed encounter feedback", fields.get("observed_encounters_notes"))
     elif number == 7:

@@ -2,6 +2,16 @@
 
 ## Current update
 
+Version 1.7.1, packaged December 5, 2026, replaces the semi-annual report's latest-score list with separate longitudinal Medicine and Pediatrics milestone matrices under Question 5. The grouped competency headers follow the supplied example. Every available MY and EOY checkpoint remains visible, with aligned specialty rows and academic years. The earlier CCC letter template Git tracking fix is included in this complete package.
+
+All 15 focused milestone history acceptance tests passed. They cover all eight PGY1-4 checkpoints, narrow current evidence windows, specialty-specific columns, shared row identities, zero scores, latest results within each checkpoint, equal-date disagreements, repeated PGY academic years, inactive and other-resident records, date cutoffs, preserved finalized history, older final reviews without cumulative snapshots, crosswalk season metadata, New Innovations report dates, blank narrative fields, explicit midyear boundaries, and later blank scores. An independent January 15 training-start fixture also retained the correct MY/EOY periods.
+
+Production Word and PDF routes generated fictional PGY2 and PGY4 reports. The production packet planner ordered them by PGY, and the merged eight-page PDF retained all four pages of each resident's report. The input state remained unchanged. All pages of a two-checkpoint report and a four-year report were rendered and visually inspected. Competency columns, scores, grouped headers, row labels, question headings and final summaries were readable without clipping or unintended blank pages.
+
+All original CCC letter template bytes are unchanged. The stored data schema, scoring and importers are unchanged. Test fixtures and rendered verification reports are excluded from the deployment ZIP. This update was not installed in the user's live app.
+
+## Previous semi-annual form and letter update
+
 Version 1.7.0, packaged December 4, 2026, replaces the Progress report interface with the supplied 20-question semi-annual resident review. It adds checkpoint-specific answers, essential evidence under the relevant questions, and the same report choice in Word download, PDF preview and PGY-collated print packets. It also uses the four supplied institutional CCC letter templates.
 
 A combined run of 163 targeted model, report, interface and PDF-preview checks passed. The checks cover blank defaults, field placement, resident and checkpoint isolation, shared narrative updates, saved and finalized evidence, dates and zero values, separate specialty results, snapshot-versus-event counts, failed-save retry, selection handoffs and packet cache invalidation. CCC letter checks cover all four template routes, explicit concern choices, exact summary placement, literal text replacement, legacy field fallback, frozen names, missing inputs, mixed-template batches and prior finalized versions. The compatibility letter entry point delegates to the same template renderer.

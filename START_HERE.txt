@@ -1,6 +1,6 @@
 MED-PEDS CCC COMPLETE APP
-Version 1.7.0
-Packaged December 4, 2026
+Version 1.7.1
+Packaged December 5, 2026
 
 This ZIP contains the complete deployable application and the latest updates.
 You do not need to combine it with an earlier update ZIP.
@@ -26,7 +26,7 @@ UPDATE YOUR EXISTING APP
    may take longer while LibreOffice Writer and the PDF viewer are installed.
 
 5. Sign in with your existing account. Your saved roster should load.
-   Administration shows App version 1.7.0. If the app offers to create an
+   Administration shows App version 1.7.1. If the app offers to create an
    empty dashboard when you expect existing records, check that Secrets still
    point to the existing encrypted file before continuing.
 
@@ -35,6 +35,11 @@ The scripts/generate_secrets.py setup instructions are for a new installation.
 
 LATEST UPDATES INCLUDED
 
+- Semi-annual review Question 5 now shows separate Medicine and Pediatrics
+  milestone history matrices. Available PGY Midyear and End of year results
+  remain visible across training years, with the academic year on each row.
+- The complete package includes the CCC letter template Git tracking fix.
+  Keep all four files in templates/ccc_letters when uploading the app.
 - Semi-annual review replaces Progress report. It follows your New Innovations
   form's 20 questions, with essential recorded evidence under each question.
 - Yearly progress > Semi-annual review questions saves resident meeting answers

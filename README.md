@@ -1,6 +1,6 @@
 # Med-Peds CCC dashboard
 
-Complete package version 1.7.0, December 4, 2026.
+Complete package version 1.7.1, December 5, 2026.
 
 This complete deployment package includes the resident dashboard, encrypted GitHub storage, Word reports, PDF previews, evaluation comment selection, and the updated Pediatrics milestone importer. EPA Tracker reports titled Competency scores and rotation comments can now supply both scores and written evaluation comments through the milestone upload area.
 
@@ -55,6 +55,10 @@ Open Semi-annual review questions for the selected checkpoint. The six sections 
 In Word reports or Report preview, choose Semi-annual review. This replaces the former Progress report option. Every question appears in the report, followed by available supporting evidence and the saved response. Medicine and Pediatrics milestone results remain separately labeled. ITE results appear under board preparation, adult and pediatric clinic tallies under clinic volume, procedures under procedural experience, and work-hour records under workload concerns. The final question includes the four saved narratives and action plan.
 
 Yes/No answers and the progression assessment start blank. Evidence does not automatically choose an answer. New checkpoints start with blank answers, and a blank field in the latest saved review does not pull text from an older review. Select a specific saved review to export that checkpoint, including its preserved evidence if finalized.
+
+Question 5 now includes separate Medicine and Pediatrics milestone history tables in the supplied matrix format. Grouped PC, MK, SBP, PBLI, PRO and ICS columns show each available PGY Midyear (MY) and End of year (EOY) checkpoint in chronological order. The academic year appears below each row label, including repeated training years. Both specialties use the same rows for comparison. Historical midyear scores remain visible in later reviews.
+
+The tables use recorded history from the resident's training start through the evidence cutoff, even when the other review evidence is limited to the current six-month period. Each competency uses its latest result within that checkpoint. Missing results appear as x, zero remains zero, and equally dated conflicting results are shown together without averaging. Long assessment statuses retain their full text below the grid. Finalized reviews use their preserved evidence. No history is added from later live imports.
 
 To print several forms together, choose Semi-annual review in Print meeting packet. Choose residents, prepare the packet and download one PDF. PGY and surname ordering, fresh pages for each resident and optional double-sided sheet separation work for both report formats.
 
