@@ -267,7 +267,7 @@ def build_ccc_letter(resident: dict, review: dict, *, concerns: str | None = Non
     try:
         template = (TEMPLATE_DIRECTORY / filename).read_bytes()
     except OSError:
-        raise m.ValidationError("The CCC letter templates are missing. Install the complete updated app package.") from None
+        raise m.ValidationError(f"CCC letter template unavailable: templates/ccc_letters/{filename}. Check that this exact file is committed to the app repository (not the data repository).") from None
     try:
         with ZipFile(BytesIO(template)) as source:
             stories = {}

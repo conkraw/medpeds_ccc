@@ -22,3 +22,9 @@ local_data/
 *.ipynb
 *.log
 !examples/*.csv
+
+# Allow only the four blank CCC letter templates (not generated reports).
+!templates/ccc_letters/eoy_pgy1_to_3_no_concerns.docx
+!templates/ccc_letters/eoy_pgy4.docx
+!templates/ccc_letters/my_concerns.docx
+!templates/ccc_letters/my_pgy1_to_4_no_concerns.docx
