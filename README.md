@@ -1,6 +1,6 @@
 # Med-Peds CCC dashboard
 
-Complete package version 1.5.0, December 3, 2026.
+Complete package version 1.7.0, December 4, 2026.
 
 This complete deployment package includes the resident dashboard, encrypted GitHub storage, Word reports, PDF previews, evaluation comment selection, and the updated Pediatrics milestone importer. EPA Tracker reports titled Competency scores and rotation comments can now supply both scores and written evaluation comments through the milestone upload area.
 
@@ -23,8 +23,8 @@ After committing the files, reboot the Streamlit app and refresh your browser. T
 | Yearly progress | Copy evaluation comments for AI analysis and enter midyear and end-of-year review notes, exam results, clinic patient totals and observed encounters for PGY1 through PGY4. |
 | Resident review | Review evidence and milestone history, then document a dated CCC checkpoint. |
 | Evaluation flagger | Review low ratings and choose written comments for the CCC summary. |
-| Word reports | Prepare a CCC summary, progress report or CCC letter for one resident or a group. |
-| Print meeting packet | Choose residents and download one printable PDF grouped by PGY. |
+| Word reports | Prepare a CCC summary, semi-annual resident review or CCC letter for one resident or a group. |
+| Print meeting packet | Choose residents and a CCC summary or semi-annual review, then download one printable PDF grouped by PGY. |
 | Report preview | View a generated Word report as a PDF and download either format. |
 | Administration | Manage residents and aliases, exclude incorrect uploads, back up or restore encrypted data, and download templates. |
 
@@ -47,6 +47,33 @@ Read INPUT_FORMATS.md for supported inputs and date handling.
 ## Yearly progress and CCC reviews
 
 Choose the resident and residency year, then choose Midyear or End of year. Enter Overall impression, Areas for growth, Patterns over time and Med-Peds CCC review. Select Save review notes to keep the changes. Each resident, residency year, academic year and checkpoint has its own notes.
+
+### Semi-annual resident review
+
+Open Semi-annual review questions for the selected checkpoint. The six sections and 20 questions follow the supplied New Innovations Med/Peds Resident Semi-Annual Review. Save semi-annual review stores the answers with that same CCC checkpoint. The four final narrative fields share the existing review notes, so edits in either form appear in both after saving.
+
+In Word reports or Report preview, choose Semi-annual review. This replaces the former Progress report option. Every question appears in the report, followed by available supporting evidence and the saved response. Medicine and Pediatrics milestone results remain separately labeled. ITE results appear under board preparation, adult and pediatric clinic tallies under clinic volume, procedures under procedural experience, and work-hour records under workload concerns. The final question includes the four saved narratives and action plan.
+
+Yes/No answers and the progression assessment start blank. Evidence does not automatically choose an answer. New checkpoints start with blank answers, and a blank field in the latest saved review does not pull text from an older review. Select a specific saved review to export that checkpoint, including its preserved evidence if finalized.
+
+To print several forms together, choose Semi-annual review in Print meeting packet. Choose residents, prepare the packet and download one PDF. PGY and surname ordering, fresh pages for each resident and optional double-sided sheet separation work for both report formats.
+
+### CCC letters from the supplied templates
+
+Enter the letter text in Med-Peds CCC review. Only that saved summary replaces the CCC_Text paragraph in the letter, using separate Times New Roman 12-point paragraphs as in the supplied notebook. Other review notes are not appended to the letter. The supplied letterhead, signature, footer and remaining template wording are preserved.
+
+Choose CCC letter concerns in the semi-annual form or Resident review and save it with the checkpoint. When generating letters, the saved choice appears under Concerns status. For older reviews, choose the status on the export page. An export-only choice does not alter a finalized review.
+
+| Recorded concern status and checkpoint | Template |
+| --- | --- |
+| Concerns, any PGY or checkpoint | my_concerns.docx |
+| No concerns, Midyear PGY1 through PGY4 | my_pgy1_to_4_no_concerns.docx |
+| No concerns, End of year PGY1 through PGY3 | eoy_pgy1_to_3_no_concerns.docx |
+| No concerns, End of year PGY4 | eoy_pgy4.docx |
+
+Select Letter date when generating the letter. As in the notebook, that date replaces both the date at the top and the date in the committee meeting sentence. The concern status and a nonblank Med-Peds CCC review are required to prepare a letter. The concerns template retains its supplied paragraph about professionalism, the midyear discussion and the Personal Improvement Plan.
+
+Include the complete templates/ccc_letters folder when updating the app. Individual letters can be previewed as PDF. Several residents can receive different templates within one Word download batch.
 
 ### Copy comments for AI analysis
 

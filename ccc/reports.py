@@ -734,34 +734,11 @@ def build_ccc_letter(
     review: dict,
     *,
     program_name: str = DEFAULT_PROGRAM_NAME,
+    concerns: str | None = None,
+    letter_date: date | str | None = None,
 ) -> bytes:
-    """Return a letter using only the explicitly entered committee content."""
-    _validate_resident(resident, review)
-    fields = _fields(review)
-    doc = _new_document("Clinical competency committee letter", program_name)
-    _labeled(doc, "Review", _checkpoint(review))
-    _labeled(doc, "Academic year", review.get("academic_year"))
-    _labeled(doc, "Review status", _text(review.get("status")) or "Draft")
-    if _iso(review.get("review_date")):
-        _labeled(doc, "Review date", _date(review["review_date"]))
-    if _iso(review.get("period_start")) or _iso(review.get("period_end")):
-        _labeled(doc, "Review period", _period(review.get("period_start"), review.get("period_end")))
-    doc.add_paragraph(f"Dear {_text(resident.get('name')) or 'Resident'},")
-    doc.add_paragraph(f"The following records your {_checkpoint(review)} review and the feedback entered by the Clinical Competency Committee.")
-    content_keys = ["ccc_summary", "overall_impression", "strengths", "areas_for_growth", "patterns_over_time", "ccc_decision", "action_plan"]
-    for key in content_keys:
-        _heading_content(doc, REVIEW_FIELD_LABELS[key], fields.get(key))
-    if not any(_text(fields.get(key)) for key in content_keys):
-        doc.add_paragraph("Committee feedback has not yet been entered for this review.")
-    for key in ["mentor", "follow_up_date", "next_review_date"]:
-        if not _blank(fields.get(key)):
-            value = _date_or_text(fields[key]) if key.endswith("_date") else fields[key]
-            _labeled(doc, REVIEW_FIELD_LABELS[key], value)
-    _heading_content(doc, "Resident comments", fields.get("resident_comments"))
-    # A stored account name is audit metadata, not an authorized letter signature.
-    # Signature text is included only when a program explicitly supplies it.
-    if _text(fields.get("signatory_name")):
-        doc.add_paragraph("Sincerely,")
-        _paragraphs(doc, fields["signatory_name"])
-        _paragraphs(doc, fields.get("signatory_title"))
-    return _bytes(doc)
+    """Compatibility entry point for the program's supplied letter templates."""
+    from ccc.ccc_letter import build_ccc_letter as build_template_letter
+
+    return build_template_letter(resident, review, program_name=program_name,
+                                  concerns=concerns, letter_date=letter_date)

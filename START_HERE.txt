@@ -1,6 +1,6 @@
 MED-PEDS CCC COMPLETE APP
-Version 1.6.1
-Packaged December 3, 2026
+Version 1.7.0
+Packaged December 4, 2026
 
 This ZIP contains the complete deployable application and the latest updates.
 You do not need to combine it with an earlier update ZIP.
@@ -26,7 +26,7 @@ UPDATE YOUR EXISTING APP
    may take longer while LibreOffice Writer and the PDF viewer are installed.
 
 5. Sign in with your existing account. Your saved roster should load.
-   Administration shows App version 1.6.1. If the app offers to create an
+   Administration shows App version 1.7.0. If the app offers to create an
    empty dashboard when you expect existing records, check that Secrets still
    point to the existing encrypted file before continuing.
 
@@ -35,6 +35,16 @@ The scripts/generate_secrets.py setup instructions are for a new installation.
 
 LATEST UPDATES INCLUDED
 
+- Semi-annual review replaces Progress report. It follows your New Innovations
+  form's 20 questions, with essential recorded evidence under each question.
+- Yearly progress > Semi-annual review questions saves resident meeting answers
+  separately for each PGY and Midyear or End of year checkpoint.
+- Select Semi-annual review in Word reports, Report preview or Print meeting
+  packet. The combined packet remains grouped by PGY and resident surname.
+- CCC letters now use your four supplied Word templates. Choose Concerns or
+  No concerns. The Med-Peds CCC review goes into CCC_Text.
+- Keep the templates/ccc_letters folder when uploading this full package.
+  The letter date and concerns status are available on the export page.
 - Current Word reports, PDF previews and print packets now display the four
   narrative sections from the resident's latest saved review. For example,
   PGY2 Midyear supersedes PGY1 Midyear and PGY1 End of year.

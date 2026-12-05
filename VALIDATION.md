@@ -2,6 +2,18 @@
 
 ## Current update
 
+Version 1.7.0, packaged December 4, 2026, replaces the Progress report interface with the supplied 20-question semi-annual resident review. It adds checkpoint-specific answers, essential evidence under the relevant questions, and the same report choice in Word download, PDF preview and PGY-collated print packets. It also uses the four supplied institutional CCC letter templates.
+
+A combined run of 163 targeted model, report, interface and PDF-preview checks passed. The checks cover blank defaults, field placement, resident and checkpoint isolation, shared narrative updates, saved and finalized evidence, dates and zero values, separate specialty results, snapshot-versus-event counts, failed-save retry, selection handoffs and packet cache invalidation. CCC letter checks cover all four template routes, explicit concern choices, exact summary placement, literal text replacement, legacy field fallback, frozen names, missing inputs, mixed-template batches and prior finalized versions. The compatibility letter entry point delegates to the same template renderer.
+
+Actual LibreOffice conversion and visual inspection covered all pages of a populated six-page fictional semi-annual review and a three-page blank form. Question headings remain with their following content. The final summary and action plan stay together when they fit on a page.
+
+All four letter templates and a long-summary example converted successfully. The letterhead and fixed wording are retained, with Times New Roman 12-point body text. The signature image, closing, name and title remain together, and trailing empty template paragraphs no longer create wholly blank final pages. Some letters require two pages at the supplied font and spacing. The four original template files remain byte-identical to the user-provided attachments.
+
+The new acceptance checks replace expectations for the retired generic Progress report and generic CCC letter layouts. No claims are made that those older layout assertions remain applicable. The user's deployed app and encrypted resident records were not accessed or changed. Synthetic review documents, tests and QA images are excluded from the deployment ZIP.
+
+## Previous latest-review update
+
 Version 1.6.1, packaged December 3, 2026, fixes latest-review narrative selection in current CCC summaries, Progress reports, PDF previews and meeting packets. The four narrative sections come from one latest eligible saved checkpoint. Existing live evidence windows and explicit historical or finalized review selections remain separate.
 
 The correction covers training-year and checkpoint order, later edits to older reviews, blank fields in the latest review, future evidence cutoffs, scheduled meeting dates after the cutoff, repeated and off-cycle years, resident isolation and legacy narrative fields. Report cache identities now include the app version.

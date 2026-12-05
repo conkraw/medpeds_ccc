@@ -1,5 +1,9 @@
 # Upload formats
 
+The supplied Med/Peds Resident Semi-Annual Review is built into the app as an output form. Enter its answers under Yearly progress > Semi-annual review questions. Its essential evidence comes from the existing supported uploads and yearly entries below. The form does not require another PDF upload.
+
+CCC letters use the bundled Word templates in templates/ccc_letters. The selected checkpoint's Med-Peds CCC review fills CCC_Text. Select Concerns or No concerns for the letter. All four templates must remain in the deployed application folder.
+
 Use supported original New Innovations exports directly. One file is enough. Select the appropriate upload area, process the file, review the matched residents and save the results.
 
 Residents are matched by name or a saved alias. You do not need to create a New Innovations resident ID or a REDCap record ID. Existing optional source IDs are recognized where available.

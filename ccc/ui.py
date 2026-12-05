@@ -802,6 +802,89 @@ def _yearly_ai_comments(state: dict, resident: dict, review: dict) -> None:
             st.caption("Paste the analysis into the four review sections below, then select Save review notes.")
 
 
+def _semiannual_review_editor(state: dict, resident: dict, defaults: dict,
+                              store: GitHubStore | None) -> None:
+    from ccc import annual, semiannual
+
+    fields = defaults.get("fields", {})
+    readonly = defaults.get("status") == "Final" or not _permission("review") or store is None
+    prefix = (f"semiannual_{resident['id']}_{defaults['pgy']}_{defaults['academic_year']}_"
+              f"{defaults['half']}_{defaults.get('id', 'new')}_{state['revision']}")
+    extra_fields = {
+        7: ("rotation_summary",),
+        8: ("coach_name",),
+        10: ("abstracts", "publications", "advocacy"),
+        20: (*annual.NARRATIVE_FIELDS, "action_plan", "mentor", "follow_up_date", "next_review_date"),
+    }
+    with st.expander("Semi-annual review questions"):
+        st.caption("Use this form during the resident's midyear or end-of-year meeting. Saved milestones, exams, clinic totals and procedure logs appear under the related questions in the report.")
+        st.caption("Answers stay blank until you enter them. Save the form before changing the resident or checkpoint.")
+        with st.form(prefix):
+            a, b, c = st.columns(3)
+            first = a.date_input("Review form period starts", value=m.parse_date(defaults["period_start"]),
+                                  disabled=readonly, key=f"{prefix}_start")
+            last = b.date_input("Review form evidence cutoff", value=m.parse_date(defaults["period_end"]),
+                                 disabled=readonly, key=f"{prefix}_end")
+            meeting = c.date_input("Review form meeting date", value=m.parse_date(defaults["review_date"]),
+                                    disabled=readonly, key=f"{prefix}_meeting")
+            edited = {}
+            current_section = None
+            for question in semiannual.QUESTIONS:
+                number = question["number"]
+                if question["section"] != current_section:
+                    current_section = question["section"]
+                    st.subheader(f"Section {current_section}: {semiannual.SECTIONS[current_section - 1]}")
+                st.write(f"{number}. {question['text']}")
+                response_key = question.get("response_key")
+                if response_key:
+                    choices = ["", *question["options"]]
+                    existing = fields.get(response_key, "")
+                    edited[response_key] = st.selectbox(
+                        f"Question {number} response", choices,
+                        index=choices.index(existing) if existing in choices else 0,
+                        format_func=lambda value: value or "Not answered",
+                        disabled=readonly, key=f"{prefix}_{response_key}")
+                comments_key = question.get("comments_key")
+                if comments_key:
+                    edited[comments_key] = st.text_area(
+                        f"Question {number} notes", value=fields.get(comments_key, ""),
+                        height=90, disabled=readonly, key=f"{prefix}_{comments_key}")
+                for key in extra_fields.get(number, ()):
+                    label = semiannual.SHARED_FIELDS[key]
+                    value = fields.get(key, "")
+                    if number == 20:
+                        label = f"Final review: {label}"
+                    else:
+                        label = f"Question {number}: {label}"
+                    edited[key] = st.text_area(label, value=value, height=90,
+                                                disabled=readonly, key=f"{prefix}_{key}")
+                if number == 20:
+                    choices = ["", "No concerns", "Concerns"]
+                    existing = fields.get("ccc_letter_concerns", "")
+                    edited["ccc_letter_concerns"] = st.selectbox(
+                        "CCC letter concerns", choices,
+                        index=choices.index(existing) if existing in choices else 0,
+                        format_func=lambda value: value or "Not selected",
+                        help="Select the concerns or no-concerns letter for this checkpoint.",
+                        disabled=readonly, key=f"{prefix}_ccc_letter_concerns")
+            submitted = st.form_submit_button("Save semi-annual review", type="primary",
+                                               width="stretch", disabled=readonly)
+        if readonly:
+            st.caption("Finalized reviews preserve these answers. Reopen the review to make changes.")
+        elif submitted:
+            data = {"pgy": defaults["pgy"], "half": defaults["half"],
+                    "academic_year": defaults["academic_year"], "period_start": first.isoformat(),
+                    "period_end": last.isoformat(), "review_date": meeting.isoformat(), "fields": edited}
+            if defaults.get("id"):
+                data["id"] = defaults["id"]
+            try:
+                candidate = semiannual.save_review_answers(state, resident["id"], data, _actor())
+                if _persist(candidate, store, "Semi-annual review saved."):
+                    st.rerun()
+            except m.ValidationError as exc:
+                st.error(str(exc))
+
+
 def _yearly_review_notes(state: dict, resident: dict, progress: dict, store: GitHubStore) -> None:
     from ccc import annual
 
@@ -825,6 +908,7 @@ def _yearly_review_notes(state: dict, resident: dict, progress: dict, store: Git
         for key, field_label in annual.NARRATIVE_FIELDS.items():
             st.text_area(field_label, value=fields.get(key, ""), height=115, disabled=True,
                           key=f"{form_key}_{key}")
+        _semiannual_review_editor(state, resident, defaults, store)
         return
     if review:
         st.caption(f"Last saved: {_pretty_time(review.get('updated_at', ''))}. These are the same notes shown in Resident review.")
@@ -853,6 +937,7 @@ def _yearly_review_notes(state: dict, resident: dict, progress: dict, store: Git
             st.error(str(exc))
     if review:
         st.caption(f"To share this checkpoint, open Word reports and select {label} under Use evidence from.")
+    _semiannual_review_editor(state, resident, defaults, store)
 
 
 def _yearly_progress_page(state: dict, store: GitHubStore | None) -> None:
@@ -986,6 +1071,7 @@ def _review_editor(state: dict, resident: dict, store: GitHubStore | None) -> No
                 st.markdown(f"**{label}**")
                 st.text(review["fields"][key])
         st.caption("An administrator can reopen a finalized review with a reason under Review history.")
+        _semiannual_review_editor(state, resident, review, store)
         return
     c1, c2 = st.columns(2)
     with c1:
@@ -999,6 +1085,7 @@ def _review_editor(state: dict, resident: dict, store: GitHubStore | None) -> No
     fields = defaults.get("fields", {})
     form_key = f"review_form_{resident['id']}_{chosen}_{pgy}_{half}"
     st.caption("Changes are not saved until you select Save draft or Finalize review.")
+    st.caption("The resident meeting questions are in Yearly progress > Semi-annual review questions. They are saved with this same checkpoint.")
     with st.form(form_key):
         a, b, c, d = st.columns(4)
         year = a.text_input("Academic year", value=defaults["academic_year"])
@@ -1009,6 +1096,13 @@ def _review_editor(state: dict, resident: dict, store: GitHubStore | None) -> No
         st.subheader("Progress and next steps")
         for key in ("overall_impression", "strengths", "areas_for_growth", "patterns_over_time", "ccc_summary", "ccc_decision", "action_plan"):
             edited[key] = st.text_area(m.REVIEW_TEXT_FIELDS[key], value=fields.get(key, ""), height=90)
+        letter_options = ["", "No concerns", "Concerns"]
+        saved_letter_choice = fields.get("ccc_letter_concerns", "")
+        edited["ccc_letter_concerns"] = st.selectbox(
+            "CCC letter concerns", letter_options,
+            index=letter_options.index(saved_letter_choice) if saved_letter_choice in letter_options else 0,
+            format_func=lambda value: value or "Not selected",
+            help="Choose the letter template for this review. The Med-Peds CCC review fills its CCC_Text section.")
         a, b = st.columns(2)
         edited["mentor"] = a.text_input(m.REVIEW_TEXT_FIELDS["mentor"], value=fields.get("mentor", ""))
         edited["coach_name"] = b.text_input(m.REVIEW_TEXT_FIELDS["coach_name"], value=fields.get("coach_name", resident.get("coach_name", "")))
@@ -1551,13 +1645,45 @@ def _uploads(state: dict, store: GitHubStore) -> None:
             st.error("Not saved to the dashboard. " + str(exc))
 
 
+def _letter_export_controls(state: dict, selected_residents: list[dict],
+                             selected_reviews: dict[str, dict | None], *, prefix: str,
+                             initial_concerns: dict | None = None) -> tuple[dict, str]:
+    letter_date = st.date_input("Letter date", value=_today(state), key=f"{prefix}_letter_date",
+                                 help="Your notebook uses this date both at the top of the letter and in the sentence about when the committee convened.").isoformat()
+    concerns = {}
+    for resident in selected_residents:
+        review = selected_reviews.get(resident["id"])
+        if review is None:
+            continue
+        options = ["", "No concerns", "Concerns"]
+        saved = review.get("fields", {}).get("ccc_letter_concerns", "")
+        label = "Concerns status" if len(selected_residents) == 1 else f"Concerns status for {resident['name']}"
+        version = hashlib.sha256(json.dumps({"id": review["id"], "status": review.get("status"),
+                                             "updated_at": review.get("updated_at"),
+                                             "fields": review.get("fields", {})}, sort_keys=True).encode()).hexdigest()[:16]
+        key = f"{prefix}_concerns_{resident['id']}_{version}_{state['revision']}"
+        if initial_concerns is not None and resident["id"] in initial_concerns:
+            st.session_state[key] = initial_concerns[resident["id"]] or ""
+        concerns[resident["id"]] = st.selectbox(
+            label, options, index=options.index(saved) if saved in options else 0,
+            format_func=lambda value: value or "Choose concerns status",
+            key=key)
+    st.caption("Letters use your supplied templates. The saved Med-Peds CCC review fills CCC_Text. Choose the concern status for each resident before preparing letters.")
+    return concerns, letter_date
+
+
 def _report_document(state: dict, resident: dict, document_type: str,
                      start: str, end: str, *, review: dict | None = None,
-                     details: bool = True) -> tuple[str, bytes]:
+                     details: bool = True, letter_concerns: str | None = None,
+                     letter_date: str | None = None) -> tuple[str, bytes]:
     """Build the same Word document for downloading and PDF previewing."""
     from ccc import annual, evaluation_flags
     from ccc.ccc_summary import build_ccc_summary
-    from ccc.reports import build_resident_report, build_ccc_letter
+    from ccc.ccc_letter import build_ccc_letter
+    from ccc.semiannual_report import build_semiannual_report
+
+    if document_type == "Progress report":
+        document_type = "Semi-annual review"
 
     export_resident = (review.get("snapshot_resident", resident)
                        if review and review.get("status") == "Final" else resident)
@@ -1569,7 +1695,8 @@ def _report_document(state: dict, resident: dict, document_type: str,
     if document_type == "CCC letter":
         if not review:
             raise m.ValidationError("Save a CCC review before generating its letter.")
-        plain = build_ccc_letter(export_resident, review, program_name=program_name)
+        plain = build_ccc_letter(export_resident, review, program_name=program_name,
+                                 concerns=letter_concerns, letter_date=letter_date or _today(state).isoformat())
     elif document_type == "CCC summary":
         tracking = annual.progress_for(state, resident["id"], selected_end, review=review)
         selected_comments = evaluation_flags.selected_for_report(
@@ -1577,14 +1704,15 @@ def _report_document(state: dict, resident: dict, document_type: str,
         plain = build_ccc_summary(export_resident, m.active_records(state), state["reviews"],
                                   period_start=selected_start, period_end=selected_end, review=review,
                                   program_name=program_name, tracking=tracking, selected_comments=selected_comments)
-    elif document_type == "Progress report":
-        plain = build_resident_report(export_resident, m.active_records(state), state["reviews"],
-                                      period_start=selected_start, period_end=selected_end, review=review,
-                                      program_name=program_name, include_details=details)
+    elif document_type == "Semi-annual review":
+        tracking = annual.progress_for(state, resident["id"], selected_end, review=review)
+        plain = build_semiannual_report(export_resident, m.active_records(state), state["reviews"],
+                                        period_start=selected_start, period_end=selected_end, review=review,
+                                        program_name=program_name, annual_progress=tracking)
     else:
         raise m.ValidationError("Choose a supported report type.")
     safe_name = re.sub(r"[^\w .-]", "", export_resident["name"]).strip(" .").replace(" ", "_") or "Resident"
-    suffix = {"CCC summary": "CCC_Summary", "Progress report": "Progress_Report", "CCC letter": "CCC_Letter"}[document_type]
+    suffix = {"CCC summary": "CCC_Summary", "Semi-annual review": "Semiannual_Review", "CCC letter": "CCC_Letter"}[document_type]
     return f"{selected_end}_{safe_name}_{suffix}.docx", plain
 
 
@@ -1596,7 +1724,7 @@ def _word_reports(state: dict) -> None:
     export_error = st.session_state.pop("export_error", None)
     if export_error:
         st.error(export_error)
-    st.write("Create your CCC summary, a detailed progress report, or a resident letter as an editable Word file.")
+    st.write("Create your CCC summary, semi-annual resident review, or resident letter as an editable Word file.")
     if not _permission("export") and not st.session_state.get("demo"):
         st.info("Your account cannot export reports.")
         return
@@ -1605,7 +1733,7 @@ def _word_reports(state: dict) -> None:
         st.info("Add the resident roster first.")
         return
     scope = st.radio("Who is this for?", ["One resident", "Several residents"], horizontal=True)
-    document_type = st.radio("Document", ["CCC summary", "Progress report", "CCC letter"], horizontal=True)
+    document_type = st.radio("Document", ["CCC summary", "Semi-annual review", "CCC letter"], horizontal=True)
     review = None
     selected_review = None
     bulk_basis = "Current dashboard date range"
@@ -1653,18 +1781,35 @@ def _word_reports(state: dict) -> None:
             bulk_basis = st.radio("Group report basis", ["Current dashboard date range", "Latest saved review in this range"], horizontal=True)
             if bulk_basis == "Latest saved review in this range":
                 st.caption("Each report uses its selected review's dates and assessment. Finalized reviews retain their saved evidence and yearly values.")
-    details = (st.checkbox("Include all evaluation comments and detailed evidence", value=True)
-               if document_type == "Progress report" else document_type == "CCC summary")
+    details = document_type == "CCC summary"
     if document_type == "CCC summary":
         st.caption("Uses your table format, with Medicine and Pediatrics evaluation summaries starting on separate pages.")
         st.caption("Saved choices from Evaluation flagger appear on a separate comments page after both evaluation summaries.")
-    if document_type in {"CCC summary", "Progress report"}:
+    if document_type == "Semi-annual review":
+        st.caption("Follows your 20-question resident review form, with essential evidence under each question. Enter meeting answers in Yearly progress > Semi-annual review questions.")
+    if document_type in {"CCC summary", "Semi-annual review"}:
         st.caption("Current reports use the latest saved Overall impression, Areas for growth, Patterns over time and Med-Peds CCC review through the evidence cutoff. Selecting a saved review uses that checkpoint's own notes.")
     st.caption("Downloads are standard Word files. No export passphrase is required.")
+    letter_choices, letter_date = {}, None
+    if document_type == "CCC letter":
+        letter_reviews = {}
+        for selected_resident in selected_residents:
+            if scope == "One resident":
+                letter_reviews[selected_resident["id"]] = review
+            else:
+                review_start = selected_resident["start_date"] if own_start_dates else start
+                matches = sorted([item for item in state["reviews"]
+                                  if item["resident_id"] == selected_resident["id"]
+                                  and review_start <= item["review_date"] <= end],
+                                 key=lambda item: item["review_date"])
+                letter_reviews[selected_resident["id"]] = matches[-1] if matches else None
+        letter_choices, letter_date = _letter_export_controls(
+            state, selected_residents, letter_reviews, prefix="word")
     context = json.dumps({"renderer": __version__, "revision": state["revision"], "residents": [r["id"] for r in selected_residents],
                           "review": selected_review, "start": start, "end": end, "type": document_type,
                           "protected": False, "details": details, "basis": bulk_basis,
-                          "own_start_dates": own_start_dates}, sort_keys=True)
+                          "own_start_dates": own_start_dates, "letter_concerns": letter_choices,
+                          "letter_date": letter_date}, sort_keys=True)
     word_action, preview_action = st.columns(2)
     with word_action:
         prepare_word = st.button("Prepare Word download", type="primary", width="stretch")
@@ -1672,7 +1817,7 @@ def _word_reports(state: dict) -> None:
         open_preview = st.button("Open PDF preview", key="word_open_pdf_preview", width="stretch",
                                  disabled=not selected_residents,
                                  help="Preview this Word report in the app. Group selections open one resident at a time.")
-    if scope == "Several residents" and document_type == "CCC summary":
+    if scope == "Several residents" and document_type in {"CCC summary", "Semi-annual review"}:
         if st.button("Print selected residents together", key="word_open_print_packet", width="stretch",
                      disabled=not selected_residents,
                      help="Create one PDF grouped by PGY, with each resident starting on a new page."):
@@ -1690,7 +1835,7 @@ def _word_reports(state: dict) -> None:
             st.session_state["packet_open_request"] = {
                 "resident_ids": [item["id"] for item in selected_residents], "cutoff": end,
                 "period_start": None if own_start_dates or packet_reviews is not None else start,
-                "review_ids": packet_reviews,
+                "review_ids": packet_reviews, "document_type": document_type,
             }
             st.session_state["nav_target"] = "Print meeting packet"
             st.rerun()
@@ -1708,6 +1853,7 @@ def _word_reports(state: dict) -> None:
         st.session_state["preview_open_request"] = {
             "resident_id": preview_resident["id"], "document_type": document_type,
             "start": preview_start, "end": end, "review": preview_review, "details": details,
+            "letter_concerns": letter_choices.get(preview_resident["id"]), "letter_date": letter_date,
         }
         st.session_state["nav_target"] = "Report preview"
         st.rerun()
@@ -1729,9 +1875,10 @@ def _word_reports(state: dict) -> None:
                             raise m.ValidationError("A selected resident has no review in this period. Save their review or remove them from this batch.")
                         chosen_review = matches[-1]
                     filename, plain = _report_document(state, resident, document_type, report_start, end,
-                                                       review=chosen_review, details=details)
+                                                       review=chosen_review, details=details,
+                                                       letter_concerns=letter_choices.get(resident["id"]), letter_date=letter_date)
                     if name_counts[m.normalize_name(resident["name"])] > 1:
-                        suffix = {"CCC summary": "CCC_Summary", "Progress report": "Progress_Report", "CCC letter": "CCC_Letter"}[document_type]
+                        suffix = {"CCC summary": "CCC_Summary", "Semi-annual review": "Semiannual_Review", "CCC letter": "CCC_Letter"}[document_type]
                         ending = f"_{suffix}.docx"
                         filename = filename[:-len(ending)] + "_" + resident["id"][:8] + ending
                     outputs.append((filename, plain))
@@ -1777,10 +1924,14 @@ def _report_preview(state: dict) -> None:
         st.session_state["preview_document_type"] = request["document_type"]
         st.session_state["preview_review"] = request["review"]
         st.session_state["preview_details"] = request["details"]
+        if request.get("letter_date"):
+            st.session_state["preview_letter_date"] = m.parse_date(request["letter_date"])
         st.session_state[f"preview_range_{resident_id}_start"] = m.parse_date(request["start"])
         st.session_state[f"preview_range_{resident_id}_end"] = m.parse_date(request["end"])
     resident = _pick_resident(state, "preview_resident")
-    document_type = st.radio("Document", ["CCC summary", "Progress report", "CCC letter"],
+    if st.session_state.get("preview_document_type") == "Progress report":
+        st.session_state["preview_document_type"] = "Semi-annual review"
+    document_type = st.radio("Document", ["CCC summary", "Semi-annual review", "CCC letter"],
                              horizontal=True, key="preview_document_type")
     reviews = sorted([r for r in state["reviews"] if r["resident_id"] == resident["id"]],
                      key=lambda r: r["review_date"], reverse=True)
@@ -1810,20 +1961,27 @@ def _report_preview(state: dict) -> None:
         start, end = _range_controls(state, prefix=f"preview_range_{resident['id']}",
                                      default_start=m.parse_date(resident["start_date"]))
         st.caption("The default range is the resident's start date through today.")
-    details = (st.checkbox("Include all evaluation comments and detailed evidence", value=True,
-                            key="preview_details") if document_type == "Progress report"
-               else document_type == "CCC summary")
+    details = document_type == "CCC summary"
     if document_type == "CCC summary":
         st.caption("Includes the same milestone tables, specialty summaries, and selected comments as your Word report.")
-    if review is None and document_type in {"CCC summary", "Progress report"}:
+    if document_type == "Semi-annual review":
+        st.caption("Uses your resident review form, with recorded evidence under the related questions. Unanswered questions remain blank.")
+    if review is None and document_type in {"CCC summary", "Semi-annual review"}:
         st.caption("The four review sections use the resident's latest saved review through the evidence cutoff.")
+    letter_choices, letter_date = {}, None
+    if document_type == "CCC letter":
+        letter_choices, letter_date = _letter_export_controls(
+            state, [resident], {resident["id"]: review}, prefix="preview",
+            initial_concerns=({resident["id"]: request.get("letter_concerns")}
+                              if request and request.get("document_type") == "CCC letter" else None))
 
     # A preview belongs only to this signed-in session and this saved context.
     # Do not put resident documents in shared Streamlit caches or GitHub.
     context = json.dumps({"renderer": __version__, "revision": state["revision"], "updated_at": state.get("updated_at"),
                           "sha": st.session_state.get("sha"), "resident": resident["id"],
                           "review": selected_review, "start": start, "end": end,
-                          "type": document_type, "details": details}, sort_keys=True)
+                          "type": document_type, "details": details, "letter_concerns": letter_choices,
+                          "letter_date": letter_date}, sort_keys=True)
     generated = st.session_state.get("generated_preview")
     if generated and generated.get("context") != context:
         st.session_state.pop("generated_preview", None)
@@ -1833,7 +1991,8 @@ def _report_preview(state: dict) -> None:
         try:
             with st.spinner("Preparing PDF preview..."):
                 filename, plain = _report_document(state, resident, document_type, start, end,
-                                                   review=review, details=details)
+                                                   review=review, details=details,
+                                                   letter_concerns=letter_choices.get(resident["id"]), letter_date=letter_date)
                 generated = {"context": context, "resident_id": resident["id"],
                              "filename": filename, "docx": plain, "pdf": None, "error": None}
                 try:
@@ -1902,15 +2061,18 @@ def _print_meeting_packet(state: dict) -> None:
         st.session_state["packet_basis"] = ("Saved CCC reviews" if request.get("review_ids") is not None
                                              else "Current dashboard")
         st.session_state["packet_common_start"] = bool(request.get("period_start"))
+        st.session_state["packet_document_type"] = request.get("document_type", "CCC summary")
         if request.get("period_start"):
             st.session_state["packet_start"] = m.parse_date(request["period_start"])
         for rid, review_id in (request.get("review_ids") or {}).items():
             st.session_state[f"packet_review_{rid}"] = review_id or "__missing__"
+    document_type = st.radio("Document", ["CCC summary", "Semi-annual review"],
+                             horizontal=True, key="packet_document_type")
     cutoff = st.date_input("Evidence through", value=_today(state), key="packet_cutoff").isoformat()
     basis = st.radio("Report basis", ["Current dashboard", "Saved CCC reviews"],
                      horizontal=True, key="packet_basis")
     if basis == "Current dashboard":
-        st.caption("Uses the same CCC summary as Word reports, including each resident's latest saved review notes through the evidence cutoff.")
+        st.caption("Uses the same report as Word reports, including each resident's latest saved review notes through the evidence cutoff.")
     else:
         st.caption("Choose the midyear or end-of-year review for each resident. Finalized reviews use their preserved data. PGY comes from the selected review.")
 
@@ -1977,7 +2139,7 @@ def _print_meeting_packet(state: dict) -> None:
     context = json.dumps({"renderer": __version__, "revision": state["revision"], "updated_at": state.get("updated_at"),
                           "sha": st.session_state.get("sha"), "residents": sorted(selected),
                           "basis": basis, "reviews": review_ids, "cutoff": cutoff,
-                          "period_start": common_start, "duplex": duplex}, sort_keys=True)
+                          "period_start": common_start, "duplex": duplex, "type": document_type}, sort_keys=True)
     generated = st.session_state.get("generated_packet")
     if generated and generated.get("context") != context:
         st.session_state.pop("generated_packet", None)
@@ -2010,7 +2172,8 @@ def _print_meeting_packet(state: dict) -> None:
         cache_keys = [hashlib.sha256(json.dumps({"renderer": __version__, "revision": state["revision"],
                       "updated_at": state.get("updated_at"), "sha": st.session_state.get("sha"),
                       "resident": entry["resident_id"], "review": (entry["review"] or {}).get("id"),
-                      "start": entry["period_start"], "end": entry["period_end"]}, sort_keys=True).encode()).hexdigest()
+                      "start": entry["period_start"], "end": entry["period_end"],
+                      "type": document_type}, sort_keys=True).encode()).hexdigest()
                       for entry in entries]
         previous_cache = st.session_state.get("packet_pdf_cache", {})
         cache = {key: previous_cache[key] for key in cache_keys if key in previous_cache}
@@ -2022,7 +2185,7 @@ def _print_meeting_packet(state: dict) -> None:
                 current_name = entry["name"]
                 progress.progress(index / len(entries), text=f"Preparing {index + 1} of {len(entries)}: {_escape(current_name)} ({entry['pgy_label']})")
                 if cache_key not in cache:
-                    _filename, word_bytes = _report_document(state, entry["resident"], "CCC summary",
+                    _filename, word_bytes = _report_document(state, entry["resident"], document_type,
                         entry["period_start"], entry["period_end"], review=entry["review"])
                     cache[cache_key] = docx_to_pdf(word_bytes)
                 pdfs.append(cache[cache_key])
@@ -2030,7 +2193,8 @@ def _print_meeting_packet(state: dict) -> None:
             progress.progress(1.0, text="Combining the reports in PGY order...")
             result = merge_packet(entries, pdfs, duplex=duplex)
             generated = {**result, "context": context,
-                         "filename": f"MedPeds_CCC_Meeting_Packet_{cutoff}.pdf",
+                         "filename": (f"MedPeds_Semiannual_Reviews_{cutoff}.pdf" if document_type == "Semi-annual review"
+                                      else f"MedPeds_CCC_Meeting_Packet_{cutoff}.pdf"),
                          "resident_ids": [entry["resident_id"] for entry in entries],
                          "elapsed_seconds": round(time.monotonic() - started)}
             st.session_state["generated_packet"] = generated
