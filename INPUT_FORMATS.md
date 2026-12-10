@@ -119,11 +119,40 @@ The roster template requires name and start_date. Optional columns include gradu
 
 The standardized long format can represent a source summary with record_mode set to snapshot and its actual period_start and period_end. Conference percentages and cumulative counts retain that coverage. They are not summed with overlapping snapshots or prorated into smaller report windows.
 
+## Clinic visit count PDFs
+
+Upload the Med Peds Clinic List PDF under Upload files > Clinic visit counts
+or Yearly progress > Upload clinic counts for all residents. The table must
+have resident names followed by Checked Out Visits - Adult, Checked Out
+Visits - Pediatric and the total Checked Out Visits columns. Native text and
+image-based PDFs are supported, up to 15 MB and five pages. Image reading
+requires the Tesseract system packages included in packages.txt.
+
+The parser removes credential-only name segments such as MD and DO and
+retains the surname, given name and middle names for matching. The preview
+allows manual resident selection and remembered aliases. It does not guess
+an identity from a similar name.
+
+Confirm the reporting cutoff. An unambiguous date in the filename is a
+suggestion only. Dashboard slicer values are not used as the date range.
+The selected date and saved training dates determine the residency year.
+
+Adult and pediatric counts are separate completed-visit totals. Zero is a
+valid count. Missing or uncertain readings can be corrected before saving.
+The printed total checks the arithmetic but is not used to invent either
+count. No-shows, cancellations and checked-out visit days are excluded.
+
+Saved counts populate the existing yearly clinic fields and report tables.
+They are dated snapshots, not increments. Repeat uploads are idempotent.
+Older reports can add history without replacing newer recorded totals or
+changing finalized review snapshots. Original PDFs are not retained in the
+encrypted archive.
+
 ## Yearly entries and report output
 
 In Yearly progress, choose the residency year and Midyear or End of year to enter Overall impression, Areas for growth, Patterns over time and Med-Peds CCC review. Save review notes stores these in that resident's existing CCC checkpoint. A blank field stays blank in the Word summary. Numeric milestone recommendations are not narrative review text.
 
-Enter exam results, clinic totals and observed encounters directly in Yearly progress. Set Progress recorded through to the date represented by those values. Blank remains unrecorded and zero remains an entered value.
+Enter exam results, clinic totals and observed encounters directly in Yearly progress, or use the clinic PDF upload for the visit totals. Set Progress recorded through to the date represented by manual values. The PDF upload has its own Clinic counts through date. Blank remains unrecorded and zero remains an entered value.
 
 The CCC summary uses the notebook-based tables. Medicine and Pediatrics evaluation summaries start on separate pages. Evaluation comments omit question prompts and Comment prefixes. Resident-on-resident evaluator names are suppressed for the supported peer evaluation session names.
 

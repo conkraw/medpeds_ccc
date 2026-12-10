@@ -1,6 +1,6 @@
 # Med-Peds CCC dashboard
 
-Complete package version 1.7.1, December 5, 2026.
+Complete package version 1.8.0, December 7, 2026.
 
 This complete deployment package includes the resident dashboard, encrypted GitHub storage, Word reports, PDF previews, evaluation comment selection, and the updated Pediatrics milestone importer. EPA Tracker reports titled Competency scores and rotation comments can now supply both scores and written evaluation comments through the milestone upload area.
 
@@ -12,7 +12,7 @@ Keep your current Streamlit Secrets, GitHub data repository, branch, data path, 
 
 The package contains application code and fictional examples. It does not contain your resident data or account credentials.
 
-After committing the files, reboot the Streamlit app and refresh your browser. The first restart may take longer if LibreOffice Writer must be installed from packages.txt.
+After committing the files, reboot the Streamlit app and refresh your browser. Include packages.txt in this update. It adds Tesseract for reading image-based clinic PDFs. The first restart may take longer while the system packages are installed.
 
 ## Screens and workflow
 
@@ -20,7 +20,7 @@ After committing the files, reboot the Streamlit app and refresh your browser. T
 | --- | --- |
 | Program dashboard | Review the resident roster, evidence counts and latest evaluation updates. |
 | Upload files | Add whichever Medicine, Pediatrics or administrative reports are available, then process and save the matched entries. |
-| Yearly progress | Copy evaluation comments for AI analysis and enter midyear and end-of-year review notes, exam results, clinic patient totals and observed encounters for PGY1 through PGY4. |
+| Yearly progress | Upload clinic visit counts for the roster, copy evaluation comments for AI analysis, and enter review notes, exam results and observed encounters for PGY1 through PGY4. |
 | Resident review | Review evidence and milestone history, then document a dated CCC checkpoint. |
 | Evaluation flagger | Review low ratings and choose written comments for the CCC summary. |
 | Word reports | Prepare a CCC summary, semi-annual resident review or CCC letter for one resident or a group. |
@@ -43,6 +43,22 @@ The app detects duplicate entries. Later uploads add new evidence, including his
 Up to 100 files and 60 MB total can be processed in a batch, with a 15 MB limit for each file. The app saves matched parsed records through encrypted storage. It does not retain whole original exports from new uploads.
 
 Read INPUT_FORMATS.md for supported inputs and date handling.
+
+## Upload clinic visit counts
+
+Open Upload files > Clinic visit counts, or Yearly progress > Upload clinic counts for all residents. Add the Med Peds Clinic List PDF and select Read clinic counts.
+
+The preview reads the Checked Out Visits - Adult and Checked Out Visits - Pediatric columns. The printed total helps check those two values. No-shows, cancellations and visit-day counts are not imported. The numbers represent completed visits, not a count of unique patients.
+
+Check Clinic counts through. A single date in the filename is proposed when available. The date slicer displayed inside the dashboard does not establish the report's cutoff. Choose the date represented by the totals.
+
+Existing names and saved aliases match automatically. Choose the resident for an unmatched name, including middle-name differences, or skip the row. Confirmed name variations can be remembered. The reporting date selects the residency year, with existing saved year dates taking priority for off-cycle or repeated years.
+
+Correct any numbers in the preview. Rows with uncertain image readings require a visual check and a Reviewed selection before saving. Show uploaded clinic report displays the source beside the workflow. Select Save clinic counts to save all included residents together.
+
+The counts fill the existing adult and pediatric clinic fields in Yearly progress, CCC summaries and semi-annual reviews. They replace the counts for their reporting date, rather than adding to earlier totals. Reuploading the same counts and date does not duplicate them. An older report preserves newer recorded counts and adds the earlier history. Exam results, observed encounters and finalized review snapshots remain intact.
+
+The reader supports text PDFs and image-based exports, up to 15 MB and five pages. The image reader runs locally on the app server. Only the reviewed totals, confirmed names and a small import record are saved, not the original PDF. Reviewers and administrators can use the upload in Yearly progress.
 
 ## Yearly progress and CCC reviews
 
@@ -175,7 +191,7 @@ Skip this section when updating your existing app.
 
 ### Repository and hosting
 
-Place the complete project contents in the code repository. Keep ccc/, templates/ and .streamlit/config.toml in their supplied locations. requirements.txt installs Python dependencies. packages.txt installs LibreOffice Writer and the supplied font package.
+Place the complete project contents in the code repository. Keep ccc/, templates/ and .streamlit/config.toml in their supplied locations. requirements.txt installs Python dependencies. packages.txt installs LibreOffice Writer, the supplied font package and Tesseract with English language data for clinic PDFs.
 
 Use app.py as the Streamlit entry point. Python 3.12 was used for the current package checks. demo_app.py is an optional fictional preview with no uploads or saving.
 

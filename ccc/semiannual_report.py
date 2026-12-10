@@ -223,6 +223,28 @@ def _ite(doc: Any, entries: list[dict], fields: dict) -> None:
         _label(doc, label, fields.get(key))
 
 
+def _clinic_as_of(entry: dict, values: dict) -> str:
+    """Show when each tally was recorded, even if later exams share its row."""
+    snapshot_date = _iso(entry.get("as_of"))
+    period_start = _iso(entry.get("period_start"))
+    provenance = entry.get("clinic_count_dates")
+    provenance = provenance if isinstance(provenance, dict) else {}
+    dates = []
+    for key, label in (("adult_clinic_count", "Adult"),
+                       ("pediatric_clinic_count", "Pediatric")):
+        if _blank(values.get(key)):
+            continue
+        raw_date = provenance.get(key)
+        count_date = _iso(raw_date) if isinstance(raw_date, str) else ""
+        if (not count_date or count_date != raw_date or not period_start or not snapshot_date
+                or not period_start <= count_date <= snapshot_date):
+            count_date = snapshot_date
+        dates.append((label, _date(count_date) if count_date else ""))
+    if len({value for _, value in dates}) <= 1:
+        return dates[0][1] if dates else ""
+    return "\n".join(f"{label}: {value}" for label, value in dates)
+
+
 def _clinic(doc: Any, entries: list[dict]) -> None:
     rows = []
     for entry in entries:
@@ -231,7 +253,7 @@ def _clinic(doc: Any, entries: list[dict]) -> None:
         if _blank(adult) and _blank(pediatric):
             continue
         rows.append([_year_label(entry), _value(adult), _value(pediatric),
-                     _date(entry["as_of"]) if _iso(entry.get("as_of")) else ""])
+                     _clinic_as_of(entry, values)])
     if rows:
         _table(doc, ["Training year", "Adult patient tally", "Pediatric patient tally", "As of"],
                rows, [1.3, 1.8, 2.0, 2.0])

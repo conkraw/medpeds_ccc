@@ -944,6 +944,10 @@ def _yearly_progress_page(state: dict, store: GitHubStore | None) -> None:
     from ccc import annual
 
     st.header("Yearly progress")
+    if store is not None and _permission("review"):
+        from ccc.clinic_ui import render_clinic_upload
+        with st.expander("Upload clinic counts for all residents"):
+            render_clinic_upload(state, store)
     resident = _pick_resident(state, "yearly_progress_resident")
     if resident is None:
         return
@@ -1223,6 +1227,9 @@ def _uploads(state: dict, store: GitHubStore) -> None:
             st.caption("This is the history of files that supplied saved entries for your roster. New imports keep the matched entries without storing the original export. Repeated copies appear once, with their most recent save.")
         else:
             st.caption("No saved evaluation files to show.")
+    from ccc.clinic_ui import render_clinic_upload
+    with st.expander("Clinic visit counts"):
+        render_clinic_upload(state, store)
     with st.expander("Milestone reports"):
         st.caption("Upload New Innovations milestone reports, General Pediatrics crosswalk PDFs, or EPA Tracker PDFs titled Competency scores and rotation comments. The app imports the milestone scores and any evaluation comments in those reports.")
         for specialty, widget, column in zip(("Medicine", "Pediatrics"), ("milestones", "peds_milestones"), st.columns(2)):

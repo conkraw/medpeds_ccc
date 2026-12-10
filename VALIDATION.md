@@ -2,6 +2,20 @@
 
 ## Current update
 
+Version 1.8.0, packaged December 7, 2026, adds clinic visit PDF uploads in Upload files and Yearly progress. Reviewed adult and pediatric completed-visit totals populate the existing annual fields and report tables. The full prior application and original CCC letter templates are retained.
+
+The supplied Med Peds Clinic List PDF was checked against the visible table. All 16 residents, 32 adult and pediatric counts, and 16 printed totals were read correctly. The local image reader completed in about three seconds. Three rows retain a visual-review flag because separate image readings disagreed. Counts are read from the table, never reconstructed from arithmetic. The filename proposes November 14, 2026, with an editable reporting date.
+
+All 83 focused clinic checks passed: 20 parser checks, 38 dated-import checks, 15 Streamlit interface checks and 10 production Word-report checks. They cover image and text inputs, unreadable values, zero, malformed files, OCR limits, manual name overrides, remembered aliases, reviewed-row requirements, duplicate uploads, atomic saves, failed-save retry and discard, year selection, historical count corrections, explicit clears, newer totals, unrelated annual fields and finalized snapshots.
+
+A separate complete-source check applied all 16 parsed rows to a fictional roster. The saved fields matched every source count, existing ITE and observed-encounter fields remained intact, earlier report cutoffs excluded the new counts, and a repeat upload produced no changes.
+
+Production CCC summaries and semi-annual review documents were read back to confirm the imported values in the clinic tables and Question 15. Clinic reporting dates remain separate from later exam or observation dates. Finalized report content and dates remain unchanged after a later live import or correction.
+
+All 25 application modules imported successfully. Production and demo app startup checks passed with the pinned application dependencies. The complete ZIP passes its integrity check and retains all four original CCC letter templates byte-for-byte. Source PDFs, test fixtures and verification reports are excluded from the deployment package. The user's live app and saved resident records were not accessed or changed.
+
+## Previous milestone history update
+
 Version 1.7.1, packaged December 5, 2026, replaces the semi-annual report's latest-score list with separate longitudinal Medicine and Pediatrics milestone matrices under Question 5. The grouped competency headers follow the supplied example. Every available MY and EOY checkpoint remains visible, with aligned specialty rows and academic years. The earlier CCC letter template Git tracking fix is included in this complete package.
 
 All 15 focused milestone history acceptance tests passed. They cover all eight PGY1-4 checkpoints, narrow current evidence windows, specialty-specific columns, shared row identities, zero scores, latest results within each checkpoint, equal-date disagreements, repeated PGY academic years, inactive and other-resident records, date cutoffs, preserved finalized history, older final reviews without cumulative snapshots, crosswalk season metadata, New Innovations report dates, blank narrative fields, explicit midyear boundaries, and later blank scores. An independent January 15 training-start fixture also retained the correct MY/EOY periods.

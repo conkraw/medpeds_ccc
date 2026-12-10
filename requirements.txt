@@ -13,5 +13,3 @@ lxml==6.1.1
 beautifulsoup4==4.15.0
 html5lib==1.1
 msoffcrypto-tool==6.0.0
-PyMuPDF
-reportlab
