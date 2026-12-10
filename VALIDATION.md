@@ -2,6 +2,16 @@
 
 ## Current update
 
+Version 1.8.2, packaged December 10, 2026, adds the CCC Duty Hours Summary and Duty Hour Deep Dive under Question 11 of the semi-annual review. The on-screen form and Word/PDF report use the same prepared CCC values. Word reports, previews and meeting packets share the report builder.
+
+Focused production checks used fictional residents and in-memory storage. The two SAR tables matched the CCC summary cell by cell for calculated shifts, reported concerns, committee notes, saved overrides, zero values, missing evidence and finalized snapshots. Other residents and out-of-period evidence were excluded. Imported summary values remained visible without being treated as individual shifts. The Yes/No response stayed blank, and saving meeting discussion preserved the source evidence, duty fields and Overall impression.
+
+A separate UI probe compared every HTML table cell with the generated DOCX tables for saved drafts, finalized reviews and new checkpoint defaults. Special characters remained escaped text, and rendering left the state, resident and review objects unchanged. The existing CCC table XML is unchanged at its default width. SAR tables use the available 7.1-inch page width, larger type, repeating summary headings and pagination properties that keep the Deep Dive together when it fits.
+
+The production Word-to-PDF converter generated a four-page fictional review with both tables under Question 11. Its Question 11 page was visually inspected, including long committee notes and rotation names. The Deep Dive heading and all six rows appeared together without clipping. Question 4 retained the saved Overall impression and its separate discussion notes. No live deployment or saved resident records were changed. The complete deployment package excludes verification fixtures and rendered examples.
+
+## Previous Overall impression update
+
 Version 1.8.1, packaged December 10, 2026, adds the saved CCC Overall impression under Question 4 of the semi-annual review. The on-screen form displays it as supporting text above the editable Question 4 notes. Word, PDF preview and meeting packets share the updated report builder.
 
 Focused checks used fictional residents and the production report builders. Current reports matched the CCC summary's Overall impression. Explicit historical and finalized reviews retained their own text, blank impressions stayed blank, legacy values worked only when the modern field was absent, and another resident's notes were excluded. Existing Question 4 notes stayed separate. The Streamlit form displayed the impression read-only and saved a changed discussion note without altering it.

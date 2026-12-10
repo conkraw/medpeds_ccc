@@ -802,6 +802,65 @@ def _yearly_ai_comments(state: dict, resident: dict, review: dict) -> None:
             st.caption("Paste the analysis into the four review sections below, then select Save review notes.")
 
 
+def _semiannual_duty_html(row: pd.Series, target: str) -> str:
+    """Display the CCC duty tables as escaped, read-only form references."""
+    import html
+    from ccc import notebook_word as word
+
+    def text(value):
+        return html.escape("" if value is None else str(value)).replace("\n", "<br>")
+
+    def value(field):
+        return text(word.get_val(row, f"{field}_{target}", ""))
+
+    entries = json.loads(word.get_val(row, "duty_summary_rows", "[]"))
+    if not entries:
+        entries = [{"review_period": "", "rotation": "", "violation": "",
+                    "notes": word.get_val(row, f"dh_comments_{target}", "")}]
+    summary = "".join(
+        "<tr>" + "".join(f"<td>{text(entry.get(key, ''))}</td>"
+                          for key in ("review_period", "rotation", "violation", "notes")) + "</tr>"
+        for entry in entries)
+    return """<style>
+    .sar-duty-review{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0 14px;color:#111;background:#fff;font:13px Arial,sans-serif}
+    .sar-duty-review th,.sar-duty-review td{border:1px solid #444;padding:7px;vertical-align:middle;text-align:center;overflow-wrap:anywhere}
+    .sar-duty-review .title{background:#d9eaf7;font-weight:bold}
+    .sar-duty-review .columns{background:#ededed;font-size:12px}
+    .sar-duty-review .dark{background:#000;color:#fff;font-size:12px}
+    .sar-duty-review .label{background:#ededed;font-size:12px}
+    </style>""" + (
+        '<table class="sar-duty-review" aria-label="Duty hours summary">'
+        '<thead><tr><th class="title" colspan="4">DUTY HOURS SUMMARY</th></tr>'
+        '<tr class="columns"><th>Review Period</th><th>Rotation</th><th>Violation</th>'
+        '<th>Committee Notes / Resolution</th></tr></thead><tbody>' + summary + '</tbody></table>'
+        '<table class="sar-duty-review" aria-label="Duty hour deep dive">'
+        '<colgroup><col style="width:24%"><col style="width:38%"><col style="width:38%"></colgroup>'
+        '<tbody><tr><th class="title" colspan="3">DUTY HOUR DEEP DIVE</th></tr>'
+        '<tr><th class="label">LAST DUTY HOUR LOG:</th><td colspan="2">' + value('dh_last_log') + '</td></tr>'
+        '<tr class="dark"><th>MINIMUM DAYS OFF</th><th>DAY OFF WINDOW</th><th>ROTATIONS</th></tr>'
+        '<tr><td>' + value('dh_min_days_off') + '</td><td>' + value('dayoff_window') + '</td><td>' + value('dayoff_rotations') + '</td></tr>'
+        '<tr class="dark"><th>MAX HOURS IN 4 WEEK PERIOD</th><th>80 HOUR WINDOW</th><th>ROTATIONS</th></tr>'
+        '<tr><td>' + value('eightyhr_max') + '</td><td>' + value('eightyhr_window') + '</td><td>' + value('eightyhr_rotations') + '</td></tr>'
+        '</tbody></table>')
+
+
+def _semiannual_duty_reference(state: dict, resident: dict, review: dict) -> None:
+    from ccc import annual, notebook_word
+    from ccc.ccc_summary import prepare_notebook_row
+
+    selected = copy.deepcopy(review)
+    selected.setdefault("resident_id", resident["id"])
+    tracking = annual.progress_for(state, resident["id"], selected["period_end"], review=selected)
+    row = prepare_notebook_row(resident, m.active_records(state), state["reviews"],
+                               period_start=selected["period_start"], period_end=selected["period_end"],
+                               review=selected, tracking=tracking)
+    target = notebook_word.find_resident_target(row)
+    if target is None:
+        raise m.ValidationError("Choose a review checkpoint to display its duty-hour tables.")
+    st.html(_semiannual_duty_html(row, target))
+    st.caption(f"Duty-hour information from the CCC summary for {selected['period_start']} to {selected['period_end']}.")
+
+
 def _semiannual_review_editor(state: dict, resident: dict, defaults: dict,
                               store: GitHubStore | None) -> None:
     from ccc import annual, semiannual
@@ -842,6 +901,8 @@ def _semiannual_review_editor(state: dict, resident: dict, defaults: dict,
                     if impression:
                         st.text_area("Overall impression from CCC summary", value=impression,
                                      height=140, disabled=True, key=f"{prefix}_q04_overall_impression")
+                if number == 11:
+                    _semiannual_duty_reference(state, resident, defaults)
                 response_key = question.get("response_key")
                 if response_key:
                     choices = ["", *question["options"]]

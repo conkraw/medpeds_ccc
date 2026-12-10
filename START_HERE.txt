@@ -1,5 +1,5 @@
 MED-PEDS CCC COMPLETE APP
-Version 1.8.1
+Version 1.8.2
 Packaged December 10, 2026
 
 This ZIP contains the complete deployable application and the latest updates.
@@ -27,7 +27,7 @@ UPDATE YOUR EXISTING APP
    which adds the image reader needed for this clinic PDF.
 
 5. Sign in with your existing account. Your saved roster should load.
-   Administration shows App version 1.8.1. If the app offers to create an
+   Administration shows App version 1.8.2. If the app offers to create an
    empty dashboard when you expect existing records, check that Secrets still
    point to the existing encrypted file before continuing.
 
@@ -36,6 +36,10 @@ The scripts/generate_secrets.py setup instructions are for a new installation.
 
 LATEST UPDATES INCLUDED
 
+- Semi-annual review Question 11 displays the Duty Hours Summary and
+  Duty Hour Deep Dive from the CCC summary. Both tables appear in the form,
+  Word/PDF reports and meeting packets. Saved values and review dates match
+  the CCC summary, with the Yes/No response left for you to complete.
 - Semi-annual review Question 4 displays the saved Overall impression from
   the CCC summary, followed by the existing Question 4 discussion notes.
   The selected checkpoint's text appears in the form and resident reports.

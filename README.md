@@ -1,6 +1,6 @@
 # Med-Peds CCC dashboard
 
-Complete package version 1.8.1, December 10, 2026.
+Complete package version 1.8.2, December 10, 2026.
 
 This complete deployment package includes the resident dashboard, encrypted GitHub storage, Word reports, PDF previews, evaluation comment selection, and the updated Pediatrics milestone importer. EPA Tracker reports titled Competency scores and rotation comments can now supply both scores and written evaluation comments through the milestone upload area.
 
@@ -73,6 +73,8 @@ In Word reports or Report preview, choose Semi-annual review. This replaces the 
 Yes/No answers and the progression assessment start blank. Evidence does not automatically choose an answer. New checkpoints start with blank answers, and a blank field in the latest saved review does not pull text from an older review. Select a specific saved review to export that checkpoint, including its preserved evidence if finalized.
 
 Question 4 now shows the saved Overall impression from the CCC summary directly below the strengths question, followed by the existing Question 4 notes. The selected checkpoint supplies the text in the form. Current reports use the same latest eligible review as the CCC summary, while explicitly selected and finalized reviews use their own saved text. If Overall impression is blank, this supporting section stays blank. The addition appears in the form, Word export, PDF preview and semi-annual meeting packets.
+
+Question 11 now includes the Duty Hours Summary and Duty Hour Deep Dive from the CCC summary. The summary lists the review period, rotation, reported violation and committee notes or resolution. The deep dive shows the last log date, minimum days off, four-week hours value, both reporting windows and the associated rotations. Both tables appear in the on-screen form, Word export, PDF preview and semi-annual meeting packets. The report uses the same calculations, saved overrides and selected evidence as the CCC summary. Missing values remain blank, and finalized reviews retain their preserved evidence. The Yes/No response and discussion notes remain available for you to complete. Changes to the form's dates take effect after saving.
 
 Question 5 now includes separate Medicine and Pediatrics milestone history tables in the supplied matrix format. Grouped PC, MK, SBP, PBLI, PRO and ICS columns show each available PGY Midyear (MY) and End of year (EOY) checkpoint in chronological order. The academic year appears below each row label, including repeated training years. Both specialties use the same rows for comparison. Historical midyear scores remain visible in later reviews.
 

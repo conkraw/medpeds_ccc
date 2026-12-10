@@ -1075,7 +1075,7 @@ def add_milestone_trend_summary_table(doc, row, target, domain):
     force_table_width(table, widths)
 
 
-def add_duty_hour_deep_dive_table(doc, row, target):
+def add_duty_hour_deep_dive_table(doc, row, target, *, table_width=TABLE_WIDTH):
 
     table = doc.add_table(rows=6, cols=3)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -1084,7 +1084,8 @@ def add_duty_hour_deep_dive_table(doc, row, target):
     table.allow_autofit = False
 
     # Same alignment/width idea you already had
-    force_table_width(table, [1.7, 2.95, 2.95])
+    scale = table_width / TABLE_WIDTH
+    force_table_width(table, [width * scale for width in [1.7, 2.95, 2.95]])
     set_row_height(table, 0.2)
 
     # ------------------------------------------------
@@ -2039,7 +2040,7 @@ def html_to_clean_text_preserve_paragraphs(html):
     return text
 
 
-def add_duty_hours_summary_table(doc, row, target):
+def add_duty_hours_summary_table(doc, row, target, *, table_width=TABLE_WIDTH):
     """Supply the one helper called, but not defined, in the saved notebook.
 
     Table formatting is transcribed from the supplied Word example. The app
@@ -2085,7 +2086,8 @@ def add_duty_hours_summary_table(doc, row, target):
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.style = "Table Grid"
     table.autofit = False
-    force_table_width(table, MAIN_WIDTHS_4COL)
+    scale = table_width / TABLE_WIDTH
+    force_table_width(table, [width * scale for width in MAIN_WIDTHS_4COL])
     set_row_height(table, 0.2)
     header = table.cell(0, 0).merge(table.cell(0, 3))
     shade_cell(header, "D9EAF7")

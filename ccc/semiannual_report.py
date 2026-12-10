@@ -17,8 +17,9 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 from ccc import model as m
+from ccc import notebook_word as word
 from ccc.annual import NARRATIVE_FIELDS
-from ccc.ccc_summary import _context, _year_entries
+from ccc.ccc_summary import _context, _prepare_row, _year_entries
 from ccc.milestone_history import add_milestone_history
 from ccc.reports import _blank, _date, _fields, _iso, _new_document, _number, _text
 from ccc.semiannual import QUESTIONS, SECTIONS
@@ -295,39 +296,60 @@ def _procedures(doc: Any, records: list[dict], first: str, last: str) -> None:
                 for record in summaries], [1.0, 2.75, 1.05, 2.3])
 
 
-def _duty(doc: Any, records: list[dict], fields: dict) -> None:
-    shifts = [record for record in records if record.get("category") == "duty_hours"
-              and record.get("record_mode", "event") != "snapshot"]
-    if shifts:
-        dates = [_record_date(record) for record in shifts if _record_date(record)]
-        amounts = [_number((record.get("values") or {}).get("reported_hours", record.get("value"))) for record in shifts]
-        amounts = [value for value in amounts if value is not None and value >= 0]
-        _label(doc, "Imported work-hour entries", str(len(shifts)))
-        if dates:
-            _label(doc, "Dates represented", _period(min(dates), max(dates)))
-        if amounts:
-            _label(doc, "Hours in these entries", _value(sum(amounts)))
-    summaries = _latest_summaries(records, "duty_hours")
+def _format_duty_table(table: Any, *, deep_dive: bool = False) -> None:
+    """Make the notebook tables readable in SAR without altering CCC styling."""
+    last_row = len(table.rows) - 1
+    header_rows = {0, 2, 4} if deep_dive else {0, 1}
+    for index, row in enumerate(table.rows):
+        properties = row._tr.get_or_add_trPr()
+        cells = list({cell._tc: cell for cell in row.cells}.values())
+        short_row = all(len(cell.text) <= 700 and cell.text.count("\n") <= 12 for cell in cells)
+        if short_row and properties.find(qn("w:cantSplit")) is None:
+            properties.append(OxmlElement("w:cantSplit"))
+        if not deep_dive and index < 2 and properties.find(qn("w:tblHeader")) is None:
+            properties.append(OxmlElement("w:tblHeader"))
+        for column, cell in enumerate(cells):
+            heading = index in header_rows or (deep_dive and index == 1 and column == 0)
+            for paragraph in cell.paragraphs:
+                paragraph.paragraph_format.space_before = Pt(0)
+                paragraph.paragraph_format.space_after = Pt(1)
+                paragraph.paragraph_format.line_spacing = 1.0
+                paragraph.paragraph_format.keep_with_next = (
+                    index < last_row if deep_dive else index < 2)
+                paragraph.paragraph_format.keep_together = short_row
+                for run in paragraph.runs:
+                    run.font.size = Pt(9 if heading else 8.5)
+
+
+def _duty_spacer(doc: Any) -> None:
+    paragraph = doc.add_paragraph()
+    paragraph.paragraph_format.line_spacing = Pt(2)
+    paragraph.paragraph_format.space_before = Pt(0)
+    paragraph.paragraph_format.space_after = Pt(2)
+
+
+def _duty(doc: Any, ctx: Any) -> None:
+    # Use the exact CCC row so calculations, reviewed overrides, legacy values
+    # and finalized snapshots cannot diverge between the two report formats.
+    row = _prepare_row(ctx)
+    target = word.find_resident_target(row)
+    if target is None:
+        raise m.ValidationError("Choose a valid review checkpoint before preparing the duty-hour tables.")
+    section = doc.sections[-1]
+    available_width = (section.page_width - section.left_margin - section.right_margin) / Inches(1)
+    word.add_duty_hours_summary_table(doc, row, target, table_width=available_width)
+    _format_duty_table(doc.tables[-1])
+    _duty_spacer(doc)
+    word.add_duty_hour_deep_dive_table(doc, row, target, table_width=available_width)
+    _format_duty_table(doc.tables[-1], deep_dive=True)
+    _duty_spacer(doc)
+    # An imported source summary has no underlying shifts for the deep dive.
+    # Retain its supplied measures separately without treating them as shifts.
+    summaries = _latest_summaries(ctx.evidence, "duty_hours")
     if summaries:
         _table(doc, ["Specialty", "Measure", "Reported result", "Period"],
                [[record.get("specialty", ""), record.get("metric", ""), _record_value(record), _record_period(record)]
                 for record in summaries], [1.0, 2.5, 1.2, 2.4])
-    concerns = [record for record in records if record.get("category") == "duty_violations"
-                and record.get("record_mode", "event") != "snapshot"]
-    if concerns:
-        grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
-        for record in concerns:
-            grouped[(_text(record.get("specialty")), _text(record.get("metric")))].append(record)
-        _label(doc, "Reported work-hour concerns", str(len(concerns)))
-        _table(doc, ["Specialty", "Reported concern", "Entries", "Dates represented"],
-               [[specialty, metric, str(len(group)), _period(min(_record_date(r) for r in group), max(_record_date(r) for r in group))]
-                for (specialty, metric), group in sorted(grouped.items())], [1.0, 2.6, 0.8, 2.7])
-    concern_summaries = _latest_summaries(records, "duty_violations")
-    if concern_summaries:
-        _table(doc, ["Specialty", "Reported concern summary", "Reported result", "Period"],
-               [[record.get("specialty", ""), record.get("metric", ""), _record_value(record), _record_period(record)]
-                for record in concern_summaries], [1.0, 2.5, 1.2, 2.4])
-    _label(doc, "Work-hour review notes", fields.get("duty_resolution_notes"))
 
 
 def _attendance(doc: Any, records: list[dict]) -> None:
@@ -364,7 +386,7 @@ def _supporting_evidence(doc: Any, number: int, ctx: Any, entries: list[dict], f
                            ("advocacy", "Advocacy and service")):
             _label(doc, label, fields.get(key))
     elif number == 11:
-        _duty(doc, ctx.evidence, fields)
+        _duty(doc, ctx)
     elif number == 13:
         _ite(doc, entries, fields)
     elif number == 15:
