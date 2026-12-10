@@ -348,6 +348,8 @@ def _supporting_evidence(doc: Any, number: int, ctx: Any, entries: list[dict], f
     if number == 3:
         _label(doc, "Areas for growth", fields.get("areas_for_growth"))
         _label(doc, "Planned next steps", fields.get("action_plan"))
+    elif number == 4:
+        _label(doc, "Overall impression", fields.get("overall_impression"))
     elif number == 5:
         add_milestone_history(doc, ctx, entries)
         _observed_encounters(doc, entries)

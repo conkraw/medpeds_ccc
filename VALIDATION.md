@@ -2,6 +2,14 @@
 
 ## Current update
 
+Version 1.8.1, packaged December 10, 2026, adds the saved CCC Overall impression under Question 4 of the semi-annual review. The on-screen form displays it as supporting text above the editable Question 4 notes. Word, PDF preview and meeting packets share the updated report builder.
+
+Focused checks used fictional residents and the production report builders. Current reports matched the CCC summary's Overall impression. Explicit historical and finalized reviews retained their own text, blank impressions stayed blank, legacy values worked only when the modern field was absent, and another resident's notes were excluded. Existing Question 4 notes stayed separate. The Streamlit form displayed the impression read-only and saved a changed discussion note without altering it.
+
+The production Word-to-PDF converter retained the added text. The page containing Question 4 was rendered and visually inspected for placement and spacing. All other application modules, clinic imports, letter templates, dependencies and saved-data formats remain unchanged. No live deployment or resident records were changed.
+
+## Previous clinic PDF update
+
 Version 1.8.0, packaged December 7, 2026, adds clinic visit PDF uploads in Upload files and Yearly progress. Reviewed adult and pediatric completed-visit totals populate the existing annual fields and report tables. The full prior application and original CCC letter templates are retained.
 
 The supplied Med Peds Clinic List PDF was checked against the visible table. All 16 residents, 32 adult and pediatric counts, and 16 printed totals were read correctly. The local image reader completed in about three seconds. Three rows retain a visual-review flag because separate image readings disagreed. Counts are read from the table, never reconstructed from arithmetic. The filename proposes November 14, 2026, with an editable reporting date.

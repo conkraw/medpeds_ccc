@@ -805,6 +805,7 @@ def _yearly_ai_comments(state: dict, resident: dict, review: dict) -> None:
 def _semiannual_review_editor(state: dict, resident: dict, defaults: dict,
                               store: GitHubStore | None) -> None:
     from ccc import annual, semiannual
+    from ccc.reports import _text
 
     fields = defaults.get("fields", {})
     readonly = defaults.get("status") == "Final" or not _permission("review") or store is None
@@ -835,6 +836,12 @@ def _semiannual_review_editor(state: dict, resident: dict, defaults: dict,
                     current_section = question["section"]
                     st.subheader(f"Section {current_section}: {semiannual.SECTIONS[current_section - 1]}")
                 st.write(f"{number}. {question['text']}")
+                if number == 4:
+                    suffix = f"r{defaults['pgy']}{'my' if defaults['half'] == 'Midyear' else 'eoy'}"
+                    impression = _text(fields.get("overall_impression", fields.get(f"overall_imp_{suffix}", "")))
+                    if impression:
+                        st.text_area("Overall impression from CCC summary", value=impression,
+                                     height=140, disabled=True, key=f"{prefix}_q04_overall_impression")
                 response_key = question.get("response_key")
                 if response_key:
                     choices = ["", *question["options"]]
